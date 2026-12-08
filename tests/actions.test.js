@@ -46,6 +46,13 @@ test('random actions: XP, levels, skills and points always add up, and the state
     time: () => later(int(1, 30) * 3600e3),
     checkin: () => { ST.setVital(pick(ST.VITAL_KEYS), int(0, 10)); if (rand() < 0.5) ST.setPulse(int(40, 120)); if (rand() < 0.7) ST.logVitals(); },
     rads: () => ST.stepRads(pick(['N', 'T', 'C']), pick([1, 1, -1])),
+    radday: () => {
+      const r = rand();
+      if (r < 0.15) ST.setRadBase({ N: int(0, 20), T: int(0, 9), C: int(0, 8) });
+      else if (r < 0.3) ST.setRadPast({ N: { n: int(0, 30), m: int(0, 200) }, T: { n: int(0, 9), m: int(0, 120) }, C: { n: int(0, 8), m: int(0, 24) } });
+      else if (r < 0.65) ST.setRadZero(rand() < 0.8);
+      else ST.toggleRadAway(pick(ST.RAD_AWAYS));
+    },
     daily: () => ST.completeDaily(pick(s.quests.daily)),
     side: () => s.quests.side.length && ST.completeSide(pick(s.quests.side)),
     main: () => s.quests.mains.length && ST.completeMain(pick(s.quests.mains)),

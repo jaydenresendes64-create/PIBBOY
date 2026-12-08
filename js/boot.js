@@ -70,6 +70,8 @@
     if ((state.unspentPerkPoints||0)>0) out.push(dots('PERKS', 14)+state.unspentPerkPoints+' TO CHOOSE (PERK CHART)');
     var days = ST.backupDays(), rad = ST.radNow();
     out.push(dots('RADS', 14)+(rad ? rad.level+'  ('+rad.zone.name+')' : 'NOT SET  (VITALS: SET YOUR USUAL DAY)'));
+    var hp = ST.hpNow();
+    if (hp) out.push(dots('MAX HP', 14)+hp.hp+' / '+ST.HP_MAX);
     out.push(dots('BACKUP', 14)+(days===null ? 'NONE YET' : days<=0 ? 'TODAY' : days+' DAY'+(days>1 ? 'S' : '')+' AGO'));
     if (ST.backupDue()) out.push('>> BACKUP ADVISED: SETTINGS, EXPORT BACKUP');
     out.push(dots('WEATHER', 14)+ST.weather.line(weather));

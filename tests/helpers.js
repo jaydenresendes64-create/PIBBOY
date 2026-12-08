@@ -261,6 +261,7 @@ function usedPhone() {
   ST.addTrial('Wall sit', 'hold', 'END');
   ST.addCope('Music');
   ST.setRadBase({ N: 6, T: 2, C: 1 });
+  ST.setRadPast({ N: { n: 6, m: 60 }, T: { n: 2, m: 24 }, C: { n: 1, m: 3 } });
   for (let d = 8; d <= 21; d++) {
     day(d, 8);
     ST.setVital('sleep', d % 10); ST.setVital('craving', (d * 3) % 11); ST.setPulse(55 + d % 7); ST.stepRads('N', 1);

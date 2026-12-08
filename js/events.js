@@ -390,6 +390,7 @@
     app.confirmLapse = false;
     app.streakEdit = false;
     app.radForm = false;
+    app.hpForm = false;
     app.trialConfirm = null;
     app.trialRemove = null;
     app.trialHide = null;

@@ -48,7 +48,7 @@ test('not set: no level, 0 rads, and the card asks for the usual day with the co
 test('set: the level starts where the usual day settles, and a usual day holds it there', () => {
   const a = app(), ST = a.ST;
   assert.deepEqual(a.plain(ST.setRadBase(USUAL)), USUAL);
-  assert.deepEqual(a.plain(ST.app.state.rad), { base: USUAL, since: '2026-12-8' });
+  assert.deepEqual(a.plain(ST.app.state.rad), { base: USUAL, since: '2026-12-8', past: null, deep: null });
   // nothing tapped yet today: the day's drain, no dose
   assert.deepEqual(a.plain(ST.radNow()), { level: 492, zone: { min: 400, name: 'HEAVY', z: 3 }, open: 529, drained: 37, dose: 0,
     net: -37, aways: 0, counted: false, usual: 37 });
@@ -183,20 +183,20 @@ test('the card: the level, today\'s drain and dose, the counters, the RadAways, 
 test('a document brought back safe: the usual day, the third counter, the zero day and the RadAways', () => {
   const a = app(), ST = a.ST;
   const load = doc => a.plain(ST.sanitizeImported(JSON.parse(JSON.stringify(Object.assign({ stats: {}, quests: {} }, doc)))));
-  assert.equal(ST.DATA_SCHEMA, 2);                                       // an older version would drop these
+  assert.ok(ST.DATA_SCHEMA >= 2);                                        // an older version would drop these
   const s = load({
     rad: { base: { N: '8', T: -3, C: 1e9, X: 5 }, since: '2026-12-08', load: 12 },
     vitals: [{ date: '2026-12-07', logged: true, radN: 2, radC: 500, zero: true, away: 'sleep' },
       { date: '2026-12-08', radC: 'x', zero: true, away: ['food', 'sleep', 'luck', 'sleep'] }]
   });
-  assert.deepEqual(s.rad, { base: { N: 8, T: 0, C: 99 }, since: '2026-12-8' });
+  assert.deepEqual(s.rad, { base: { N: 8, T: 0, C: 99 }, since: '2026-12-8', past: null, deep: null });
   assert.deepEqual(s.vitals.map(v => [v.date, v.radN, v.radC, v.zero, v.away]),
     [['2026-12-7', 2, 99, undefined, undefined], ['2026-12-8', 0, undefined, true, ['sleep', 'food']]]);
   // not set: an older save, a base without its day, anything else
-  assert.deepEqual(load({ level: 3 }).rad, { base: null, since: null });
-  assert.deepEqual(load({ rad: { base: { N: 5 } } }).rad, { base: null, since: null });
-  assert.deepEqual(load({ rad: { base: [1, 2, 3], since: '2026-12-08' } }).rad, { base: null, since: null });
-  assert.deepEqual(load({ rad: 'x' }).rad, { base: null, since: null });
+  assert.deepEqual(load({ level: 3 }).rad, { base: null, since: null, past: null, deep: null });
+  assert.deepEqual(load({ rad: { base: { N: 5 } } }).rad, { base: null, since: null, past: null, deep: null });
+  assert.deepEqual(load({ rad: { base: [1, 2, 3], since: '2026-12-08' } }).rad, { base: null, since: null, past: null, deep: null });
+  assert.deepEqual(load({ rad: 'x' }).rad, { base: null, since: null, past: null, deep: null });
   // what the app saves comes back as it was
   const b = app(ST2 => ST2.setRadBase(USUAL));
   tap(b, '2026-12-08', { N: 1, C: 2 }, ['move']);

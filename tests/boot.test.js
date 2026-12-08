@@ -80,6 +80,8 @@ test('boot: level-up points, a backup due, and no weather', () => {
   ST.setRadBase({ N: 8, T: 3, C: 2 });                                    // the rad level, once its usual day is set
   const later = ST.boot.lines(s, null).join('\n');
   assert.match(later, /RADS\.+ 492 {2}\(HEAVY\)\nBACKUP\.+ TODAY\nWEATHER/);
+  ST.setRadPast({ N: { n: 8, m: 96 }, T: { n: 3, m: 96 }, C: { n: 2, m: 7 } });   // max HP, once its years are entered
+  assert.match(ST.boot.lines(s, null).join('\n'), /RADS\.+ 492 {2}\(HEAVY\)\nMAX HP\.+ 629 \/ 1000\nBACKUP\.+ TODAY\nWEATHER/);
   assert.match(text, /WEATHER\.+ NO SIGNAL\n\nWELCOME/);
 });
 
