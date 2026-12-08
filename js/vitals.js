@@ -2,7 +2,8 @@
  * VITALS — the owner's own design, brought over from their in-Claude
  * version (2026-10-09): the day's check-in (how you feel, 0 to 10; the
  * resting pulse), the rad level under it (the header's meter in full, with
- * the day's three counters), the last seven days with their averages,
+ * the day's three counters) and max HP (the years behind), the last seven
+ * days with their averages,
  * the urge decoder (name the real need, then a 20-minute timer) and the
  * chem-free streak's card.
  *
@@ -433,6 +434,61 @@
       (app.radInfo ? radInfoHtml() : '')+
     '</div>';
   }
+  // ---------- max HP ----------
+  // Under the rad level, once its usual day is set: the years behind,
+  // entered once (for each counter, a usual day back then and how long it
+  // went on), then the bar, its change over the last days and where zero
+  // days would bring it. The rules are in js/state.js ("max HP").
+  var HP_SPANS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24, 30, 36, 48, 60, 72, 84, 96, 108, 120, 144, 180, 240, 300, 360, 480, 600, 720];
+  function spanLabel(months){
+    if (!months) return 'none';
+    if (months<12 || months%6) return plural(months, 'month');
+    return (months/12)+' year'+(months===12 ? '' : 's');
+  }
+  // The spans offered, with the one kept when it isn't among them (a backup's).
+  function spanOptionsHtml(picked){
+    var spans = HP_SPANS.indexOf(picked)===-1 ? HP_SPANS.concat(picked).sort(function(a, b){ return a-b; }) : HP_SPANS;
+    return spans.map(function(m){ return '<option value="'+m+'"'+(m===picked ? ' selected' : '')+'>'+spanLabel(m)+'</option>'; }).join('');
+  }
+  function hpFormHtml(){
+    var rad = app.state.rad, past = rad.past;
+    return '<p class="vital-sub">'+(past ? 'Change the years you entered: max HP is worked out again from them.'
+        : 'The years before today. For each counter: a usual day back then, and how long it went on.')+'</p>'+
+      ST.RAD_KINDS.map(function(k){
+        var n = past ? num(past[k].n) : num(rad.base[k]), m = past ? num(past[k].m) : 0;
+        return '<div class="count-row"><label for="hp-n-'+k+'">Type '+k+', a day back then</label>'+
+            '<select class="radl-sel" id="hp-n-'+k+'">'+radOptionsHtml(n)+'</select></div>'+
+          '<div class="count-row"><label for="hp-m-'+k+'">Type '+k+', for how long</label>'+
+            '<select class="radl-sel" id="hp-m-'+k+'">'+spanOptionsHtml(m)+'</select></div>';
+      }).join('')+
+      '<div class="vital-btns"><button class="vital-btn hot" data-vital="hp-save">Set max HP</button>'+
+        '<button class="vital-btn quiet" data-vital="hp-form">Cancel</button></div>';
+  }
+  function hpGaugeHtml(now){
+    var over = now.days===1 ? 'since yesterday' : 'over the last '+now.days+' days';
+    return '<div class="radl-main"><span class="radl-num">'+now.hp+'</span><span class="radl-of">/ '+ST.HP_MAX+'</span></div>'+
+      '<div class="radl-bar" role="img" aria-label="Max HP '+now.hp+' of '+ST.HP_MAX+'">'+
+        '<span class="radl-fill" style="transform:scaleX('+(now.hp/ST.HP_MAX).toFixed(3)+')"></span>'+
+      '</div>'+
+      '<p class="radl-net'+(now.change<0 ? ' down' : '')+'">'+
+        (!now.days ? 'It starts here. It moves slowly: a point every few days.'
+          : now.change>0 ? '▲ '+now.change+' '+over : now.change<0 ? '▼ '+(-now.change)+' '+over : 'No change '+over)+'</p>'+
+      '<p class="vital-sub hp-line">'+now.held+' held by deep rads. They drain slowly, and each day’s dose adds to them.</p>'+
+      '<p class="vital-sub hp-line">A month of zero days would bring it to '+now.month+', a year to '+now.year+'.</p>';
+  }
+  function hpCardHtml(){
+    var now = ST.hpNow();
+    if (!app.state.rad.base) return '';                // the rad level's usual day first
+    return '<div class="radl-card" id="hp-card"><div class="panel-title">Max HP</div>'+
+      (app.hpForm ? hpFormHtml()
+        : now ? hpGaugeHtml(now)+
+            '<p class="vital-fine">Deep rads take each day’s dose and halve in a year of zero days, faster with RadAways. '+
+              ST.HP_HALF_RADS+' rads a day held for years take half the bar. A game number, not a medical test.</p>'+
+            '<div class="vital-btns"><button class="vital-btn quiet" data-vital="hp-form">Edit the years</button></div>'
+        : '<p class="vital-sub">Rads are these days. Max HP is the years behind you: enter them once, it starts from there and comes back slowly.</p>'+
+            '<div class="vital-btns"><button class="vital-btn hot" data-vital="hp-form">Set max HP</button></div>')+
+    '</div>';
+  }
   // The header's rad meter tapped (events.js): CHECK-IN, at the rad level's card.
   function showRad(){
     app.vitalsView = 'checkin';
@@ -568,7 +624,7 @@
 
   // ---------- the CHECK-IN view ----------
   function checkInViewHtml(){
-    var cards = {urge:urgeCardHtml, streak:function(){ return streakCardHtml()+ownStreaksHtml(); }, checkin:function(){ return checkInCardHtml()+radCardHtml(); }};
+    var cards = {urge:urgeCardHtml, streak:function(){ return streakCardHtml()+ownStreaksHtml(); }, checkin:function(){ return checkInCardHtml()+radCardHtml()+hpCardHtml(); }};
     return order().map(function(c){ return cards[c](); }).join('')+
       '<div class="panel-title">Last 7 entries</div>'+tableHtml();
   }
@@ -972,6 +1028,22 @@
       ST.render.renderHeader();
     },
     'rad-info': function(){ app.radInfo = !app.radInfo; redraw('[data-vital="rad-info"]'); },
+    // Max HP's card: the years' form, and its save.
+    'hp-form': function(){
+      app.hpForm = !app.hpForm;
+      redraw(app.hpForm ? '#hp-n-N' : '[data-vital="hp-form"]');
+    },
+    'hp-save': function(){
+      var years = {};
+      ST.RAD_KINDS.forEach(function(k){
+        var n = el('hp-n-'+k), m = el('hp-m-'+k);
+        years[k] = {n:n ? n.value : 0, m:m ? m.value : 0};
+      });
+      ST.setRadPast(years);
+      app.hpForm = false;
+      save(true);
+      redraw('[data-vital="hp-form"]');
+    },
     'vitals-log': function(){
       // A new VITALS day began (4:00) since the form was drawn: show the new
       // day's form first, rather than log values the screen didn't show.

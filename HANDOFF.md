@@ -5,7 +5,7 @@ State as of PR #39 and its follow-ups (2026-10-22). Live: https://jaydenresendes
 `TZ=America/Toronto`; the suite also passes in 10 time zones). Random but repeatable tests:
 `tests/fuzz.test.js` (damaged backups), `tests/actions.test.js` (XP and levels always add up).
 `sw.js` VERSION: a hash of the app's
-files, written by `node tools/stamp-sw.js`; `DATA_SCHEMA` (js/state.js): 2.
+files, written by `node tools/stamp-sw.js`; `DATA_SCHEMA` (js/state.js): 3.
 
 ## 1. What it is
 
@@ -168,6 +168,24 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   notice plays `ping`. The backup reminder keeps Settings' line, the day's notice and a BACKUP line in
   the boot. Tested in `tests/radlevel.test.js`. Not built: XP for reaching a lower zone, a link between
   type C and the chem-free streak.
+- **Max HP (2026-12-08, the owner's design: the years before must count, not only the last days):** a
+  second, slow load filled by the same taps, the deep rads, and a bar of 1000 they take from. state.js
+  ("max HP"): `state.rad.past = {at, N, T, C: {n, m}}` (the years entered once: for each counter a usual
+  day back then and its months, up to the day `at`; `setRadPast()`, null = off) and `state.rad.deep =
+  {day, load}`, the deep rads' checkpoint. Each VITALS day: deep = last close × (1 − drain) + dose, with
+  a drain that halves them in `HP_HALF_DAYS` (365) zero days, a tenth more per RadAway; max HP =
+  1000 × half / (half + deep), where `half` is what `HP_HALF_RADS` (40) a day leave when held for
+  years. It starts from `pastLoad()`: what the years would have left by `at`. A day left empty counts
+  as a usual day (`radDays()`, shared with the rad level). Why a checkpoint: the days' entries are
+  capped (`VITALS_MAX` 400) and max HP runs for years, so days that drop out must not be counted again
+  as empty ones; `settleDeep()` (in `vitalsToday(true)`, before a new day's entry is made) moves it to
+  30 days back once it is more than 60 days old, and `hpSeries()` works out the days since from the
+  taps. Years corrected later shift the checkpoint by what the change has drained since `at`, so what
+  came back is kept. `setRadBase()` keeps both. `DATA_SCHEMA` 3. vitals.js: `hpCardHtml()` under the
+  rad card (asks for the years, their form with `HP_SPANS`, then the bar, the change over up to 7
+  days, a month's and a year's projection; `app.hpForm`). boot.js: a MAX HP line. Not in the header:
+  at 320 px a second number wraps the XP text. Tested in `tests/maxhp.test.js`. The 40 and the 365
+  are the owner's game rules, not medical values.
   Rewards are saved before the screen is drawn (vitals-log, urge-won, trials save-yes), like
   events.js `afterCheck()`: a drawing error can't lose them (ChatGPT audit, 2026-10-10; tested).
   VITALS day 4:00 → 4:00 (2026-10-11, audit recommendation 2): state.js `vitalsDayStr()` (local

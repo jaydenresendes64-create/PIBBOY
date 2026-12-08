@@ -53,8 +53,13 @@
  *               away?: [ RAD_AWAYS key ] } ],           // and the RadAways ticked that day
  *   rad: {                                  // the rad level, the header's meter (see "the rad level")
  *     base: { N, T, C: number(0-RAD_COUNT_MAX) }|null,   // the player's usual day, a count a counter
- *     since: 'YYYY-M-D'|null                // and the VITALS day it was set; null: not set yet
- *   },                                      // (older saves: not set)
+ *     since: 'YYYY-M-D'|null,               // and the VITALS day it was set; null: not set yet
+ *     past: { at: 'YYYY-M-D',               // max HP (see "max HP"): the years before `at`, the day they
+ *             N, T, C: { n: number(0-RAD_COUNT_MAX),      // were entered: for each counter a usual day back
+ *                        m: number(0-HP_MONTHS_MAX) }     // then and the months it went on;
+ *           }|null,                         // null: not entered, max HP is off
+ *     deep: { day: 'YYYY-M-D', load: number }|null   // the deep rads at the opening of `day`: their
+ *   },                                      // checkpoint (with `past` only). (Older saves: none of it)
  *   urges: {                                // VITALS' urge decoder
  *     active: { start: ms, need: one of URGE_NEEDS, rounds: number,   // the timer running, and what
  *               intensity: 0-10, trigger: URGE_TRIGGERS key|'',       // was noted meanwhile (0 / '' /
@@ -186,7 +191,7 @@
   // The saved data's format (storage.js stamps every copy with it). Raise it
   // by one whenever a version saves fields an older version would drop:
   // an older version then stops saving instead of writing over them.
-  var DATA_SCHEMA = 2;
+  var DATA_SCHEMA = 3;
   var PIN_RADIUS_MIN = 100, PIN_RADIUS_MAX = 5000;
   var PLACE_NAME_MAX = 80, PLACE_NOTE_MAX = 500;
   var ROUTE_NAME_MAX = 120, ROUTE_STOPS_MAX = 25, ROUTE_PATH_MAX = 200000;
@@ -302,7 +307,7 @@
     chems:{ cleanSince:null, best:0, totalClean:0, claimed:[], lapses:[] },
     streaks:[],
     vitals:[],
-    rad:{ base:null, since:null },
+    rad:{ base:null, since:null, past:null, deep:null },
     urges:{ active:null, log:[], copes:DEFAULT_COPES },
     trials:{ custom:[], hidden:[], log:[], active:null }
   };
@@ -338,6 +343,7 @@
     vitalsView: 'checkin',      // VITALS shows 'checkin' or 'trials'
     radForm: false,             // the rad level's usual day is being set (VITALS)
     radInfo: false,             // "How it works" is unfolded under the rad level
+    hpForm: false,              // max HP's years are being entered (VITALS)
     trialOpen: null,            // id of the trial whose panel (timer, result) is open
     trialCount: null,           // {id, n}: the tap counter of that trial's set
     trialConfirm: null,         // {id, value}: the result whose saving awaits "Yes, save"
@@ -1060,6 +1066,7 @@
       e = {date:today, logged:false};
       VITAL_KEYS.forEach(function(k){ e[k] = last ? clamp(Math.round(Number(last[k])||0), 0, 10) : 5; });
       e.pulse = null; e.radN = 0; e.radT = 0;
+      settleDeep();               // max HP's checkpoint, while the older entries are all still here
       s.vitals.push(e);
       if (s.vitals.length>VITALS_MAX) s.vitals = s.vitals.slice(-VITALS_MAX);
     }
@@ -1161,15 +1168,9 @@
     return RAD_ZONES[RAD_ZONES.length-1];
   }
   function dayOf(n){ var d = new Date(n*864e5); return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate(); }
-  // Every VITALS day since the usual day was set (the latest RAD_SPAN), oldest
-  // first, today last: {date, open, drained, dose, counted, level, usual}.
-  // `level` is the day's close (today's: so far), `open` the close before it,
-  // `usual` what the day counts as if left empty. null until the usual day is set.
-  function radSeries(){
-    var r = app.state.rad, today = dayNumber(vitalsDayStr());
-    var start = r && r.base ? dayNumber(r.since) : NaN;
-    if (!isFinite(start)) return null;
-    if (start>today) start = today;                    // a clock set back
+  // The VITALS days by their number, and what a day left empty counts as
+  // (see above): for the rad level and for max HP.
+  function radDays(){
     var byDay = {};
     app.state.vitals.forEach(function(v){ byDay[dayNumber(v.date)] = v; });
     function usual(n){
@@ -1180,6 +1181,18 @@
       }
       return count>=RAD_USUAL_MIN ? sum/count : radBaseDose();
     }
+    return {byDay:byDay, usual:usual};
+  }
+  // Every VITALS day since the usual day was set (the latest RAD_SPAN), oldest
+  // first, today last: {date, open, drained, dose, counted, level, usual}.
+  // `level` is the day's close (today's: so far), `open` the close before it,
+  // `usual` what the day counts as if left empty. null until the usual day is set.
+  function radSeries(){
+    var r = app.state.rad, today = dayNumber(vitalsDayStr());
+    var start = r && r.base ? dayNumber(r.since) : NaN;
+    if (!isFinite(start)) return null;
+    if (start>today) start = today;                    // a clock set back
+    var days = radDays(), byDay = days.byDay, usual = days.usual;
     var load = radBaseDose()/RAD_DRAIN, out = [];
     for (var n=Math.max(start, today-RAD_SPAN);n<=today;n++){
       var e = byDay[n] || null, counted = radCounted(e), usually = usual(n);
@@ -1211,11 +1224,12 @@
     });
   }
   // The usual day, set or changed ({N, T, C}: a count a counter): the level
-  // starts again from where that day settles. Returns the base kept.
+  // starts again from where that day settles (max HP keeps its years and
+  // its deep rads). Returns the base kept.
   function setRadBase(counts){
-    var base = {};
+    var base = {}, was = app.state.rad || {};
     RAD_KINDS.forEach(function(k){ base[k] = clamp(Math.round(num(counts && counts[k], 0)), 0, RAD_COUNT_MAX); });
-    app.state.rad = {base:base, since:vitalsDayStr()};
+    app.state.rad = {base:base, since:vitalsDayStr(), past:was.past || null, deep:was.deep || null};
     return base;
   }
   // A day without any dose, confirmed (true) or taken back: it only holds
@@ -1233,6 +1247,103 @@
     var list = RAD_AWAYS.filter(function(k){ return k===key ? on : had.indexOf(k)!==-1; });
     if (list.length) e.away = list; else delete e.away;
     return on;
+  }
+
+  // ---------- max HP: what the years took ----------
+  // The rad level's long memory (the owner's design, 2026-12-08: the years
+  // before must count too, not only the last days). The day's counters fill
+  // a second, slow load, the deep rads, and max HP is what they leave of a
+  // bar of HP_MAX. A game number, not a measure of anything.
+  //   each VITALS day:  deep = the last close × (1 − drain) + dose
+  //   drain   slow: HP_HALF_DAYS of zero days halve the deep rads (a tenth
+  //           more drain for each RadAway ticked that day, as for the level)
+  //   max HP  HP_MAX × half / (half + deep), where `half` is what
+  //           HP_HALF_RADS a day leave when held for years: they take half
+  //           the bar, and no load takes it all
+  // It starts from the years the player enters once (state.rad.past: for
+  // each counter, a usual day back then and the months it went on, up to the
+  // day they're entered): what those days would have left by then. A day
+  // left empty counts as a usual day, as for the rad level.
+  // The days' entries are capped (VITALS_MAX) and the years are far behind,
+  // so the deep rads keep a checkpoint (state.rad.deep: their load at the
+  // opening of a day). The days since it are worked out from the taps each
+  // time; settleDeep() moves it up, to HP_LAG days back, once it's more than
+  // HP_LAG_MAX days old: the days before it are settled for good.
+  var HP_MAX = 1000, HP_HALF_DAYS = 365, HP_HALF_RADS = 40;
+  var HP_KEEP = Math.pow(0.5, 1/HP_HALF_DAYS), HP_RATE = 1-HP_KEEP;   // what a zero day keeps of the deep rads, and drains
+  var HP_HALF_LOAD = HP_HALF_RADS/HP_RATE;
+  var HP_LAG = 30, HP_LAG_MAX = 60;
+  var HP_MONTH = 30.4375, HP_MONTHS_MAX = 720;      // a month in days; a usual day held 60 years at most
+  var HP_LOAD_MAX = 1e7;                            // no checkpoint past this (a broken document)
+  function hpOf(load){ return HP_MAX*HP_HALF_LOAD/(HP_HALF_LOAD+Math.max(0, load)); }
+  // What the years before have left: each counter's usual day back then,
+  // held for its months and draining as it went.
+  function pastLoad(past){
+    return RAD_KINDS.reduce(function(sum, k){
+      var p = past && past[k], days = p ? Math.round((Number(p.m)||0)*HP_MONTH) : 0;
+      return sum + (p ? (Number(p.n)||0)*RAD_WEIGHTS[k]*(1-Math.pow(HP_KEEP, days))/HP_RATE : 0);
+    }, 0);
+  }
+  // Every VITALS day since the deep rads' checkpoint, oldest first, today
+  // last: {n, date, open, dose, counted, load}. `load` is the day's close
+  // (today's: so far), `open` the close before it, `n` the day's number.
+  // null until the years are entered.
+  function hpSeries(){
+    var deep = app.state.rad && app.state.rad.deep, today = dayNumber(vitalsDayStr());
+    var start = deep ? dayNumber(deep.day) : NaN;
+    if (!isFinite(start)) return null;
+    if (start>today) start = today;                    // a clock set back
+    var days = radDays(), load = Math.max(0, Number(deep.load)||0), out = [];
+    for (var n=start;n<=today;n++){
+      var e = days.byDay[n] || null, counted = radCounted(e);
+      var dose = counted || n===today ? radDose(e) : days.usual(n);
+      var open = load;
+      load = open*(1-HP_RATE*(1+RAD_AWAY_BOOST*radAways(e)))+dose;
+      out.push({n:n, date:dayOf(n), open:open, dose:dose, counted:counted, load:load});
+    }
+    return out;
+  }
+  // Max HP now, in whole numbers as shown: what the deep rads hold of the
+  // bar, the change over the last days (up to 7; `days` 0: it starts today,
+  // the change is today's), and where a month and a year of zero days would
+  // bring it. null until the years are entered.
+  function hpNow(){
+    var series = hpSeries();
+    if (!series) return null;
+    var last = series.length-1, t = series[last], hp = Math.round(hpOf(t.load));
+    var days = Math.min(7, last), before = days ? series[last-days].load : t.open;
+    return {hp:hp, held:HP_MAX-hp, deep:Math.round(t.load), days:days, change:hp-Math.round(hpOf(before)),
+      month:Math.round(hpOf(t.load*Math.pow(HP_KEEP, 30))), year:Math.round(hpOf(t.load*Math.pow(HP_KEEP, HP_HALF_DAYS)))};
+  }
+  // The checkpoint moved up: once it's more than HP_LAG_MAX days old, it
+  // becomes the opening of the day HP_LAG days back. Run before a new day's
+  // entry is made (vitalsToday), while every entry it reads is still kept.
+  function settleDeep(){
+    var deep = app.state.rad && app.state.rad.deep, today = dayNumber(vitalsDayStr());
+    if (!deep || !(today-dayNumber(deep.day)>HP_LAG_MAX)) return;
+    var series = hpSeries(), cut = today-HP_LAG;
+    for (var i=0;i<series.length;i++){
+      if (series[i].n===cut){ app.state.rad.deep = {day:series[i].date, load:series[i].open}; return; }
+    }
+  }
+  // The years before, entered or changed ({N, T, C}: {n: a usual day back
+  // then, m: the months it went on}). Entered: max HP starts today from what
+  // they left. Changed: what that adds or takes off has drained since the
+  // day they were first entered (RadAways aside). Nothing in them, or no
+  // usual day set yet: max HP is off. Returns the years kept, or null.
+  function setRadPast(years){
+    var r = app.state.rad, today = vitalsDayStr(), past = {at:r.past ? r.past.at : today};
+    RAD_KINDS.forEach(function(k){
+      var y = years && years[k] || {};
+      past[k] = {n:clamp(Math.round(num(y.n, 0)), 0, RAD_COUNT_MAX), m:clamp(Math.round(num(y.m, 0)), 0, HP_MONTHS_MAX)};
+    });
+    if (!r.base || !pastLoad(past)){ r.past = null; r.deep = null; return null; }
+    if (r.past && r.deep){
+      var since = dayNumber(r.deep.day)-dayNumber(r.past.at);
+      r.deep.load = Math.max(0, r.deep.load+(pastLoad(past)-pastLoad(r.past))*Math.pow(HP_KEEP, since>0 ? since : 0));
+    } else r.deep = {day:today, load:pastLoad(past)};
+    r.past = past;
+    return past;
   }
 
   // ---------- the chem-free streak, and the player's own ----------
@@ -2069,7 +2180,24 @@
       base = {};
       RAD_KINDS.forEach(function(k){ base[k] = clamp(Math.round(num(rad.base[k], 0)), 0, RAD_COUNT_MAX); });
     }
-    s.rad = {base:base, since:base ? since : null};
+    // Max HP: the years before (entered with a usual day set; nothing in them: off)
+    // and the deep rads' checkpoint (lost or broken: what the years left, as entered).
+    var was = rad.past && typeof rad.past==='object' && !Array.isArray(rad.past) ? rad.past : {};
+    var at = normalizeDate(was.at), past = null, deep = null;
+    if (base && at){
+      past = {at:at};
+      RAD_KINDS.forEach(function(k){
+        var y = was[k] && typeof was[k]==='object' ? was[k] : {};
+        past[k] = {n:clamp(Math.round(num(y.n, 0)), 0, RAD_COUNT_MAX), m:clamp(Math.round(num(y.m, 0)), 0, HP_MONTHS_MAX)};
+      });
+      if (!pastLoad(past)) past = null;
+    }
+    if (past){
+      var mark = rad.deep && typeof rad.deep==='object' ? rad.deep : {}, day = normalizeDate(mark.day);
+      var load = typeof mark.load==='number' && isFinite(mark.load) && mark.load>=0 ? Math.min(mark.load, HP_LOAD_MAX) : null;
+      deep = day && load!==null ? {day:day, load:load} : {day:at, load:pastLoad(past)};
+    }
+    s.rad = {base:base, since:base ? since : null, past:past, deep:deep};
     // The urges: the player's ways first (a name each, no two the same), then
     // what the timer and the log say about them (urges logged before
     // outcomes were kept were all ridden out).
@@ -2386,6 +2514,13 @@
   ST.setRadBase = setRadBase;
   ST.setRadZero = setRadZero;
   ST.toggleRadAway = toggleRadAway;
+  ST.HP_MAX = HP_MAX;
+  ST.HP_HALF_DAYS = HP_HALF_DAYS;
+  ST.HP_HALF_RADS = HP_HALF_RADS;
+  ST.HP_MONTHS_MAX = HP_MONTHS_MAX;
+  ST.hpSeries = hpSeries;
+  ST.hpNow = hpNow;
+  ST.setRadPast = setRadPast;
   ST.motion = motion;
   ST.stayStill = stayStill;
   ST.commas = commas;

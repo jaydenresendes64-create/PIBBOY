@@ -552,6 +552,15 @@ app is used: a red ✗ next to a commit means a test failed. To try another time
   open its card in VITALS: the level, today's drain and dose, the counters, the RadAways and the last
   14 closes. (Until December 2026 the meter counted the days without a backup; that reminder is
   Settings' line, the day's notice and the boot's BACKUP line.)
+- **MAX HP** (VITALS, under the rad level; the boot shows it too): the rad level's long memory, a bar
+  of 1000. Rads are these days; max HP is the years behind. A game number, not a medical measure. Enter
+  the years once (for each counter: a usual day back then, and how long it went on): the bar starts from
+  what they left. From then on each day's dose adds to the **deep rads**, and they drain slowly: a year
+  of zero days halves them, faster with RadAways. 40 rads a day held for years take half the bar, and
+  nothing takes it all. One day moves it little (a heavy one, a point or two): it wears down and comes
+  back over months. The card shows the bar, its change over the last 7 days and where a month and a
+  year of zero days would bring it. **Edit the years** corrects them without losing what came back
+  since. A day left empty counts as a usual day, as for the rad level.
 - The topbar's **ONLINE** is real: it says OFFLINE (red dot) with no signal. Everything still works
   offline except loading new map tiles, tracing a route and the weather.
 - The MAP tab's places (cities, regions, pins, and which ones already gave XP) are part of the same

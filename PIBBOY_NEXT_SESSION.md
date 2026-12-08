@@ -2,8 +2,11 @@
 
 ## State
 - **The rad level** (2026-12-08, made in a claude.ai session, not on the Windows working copy): the
-  header's RADS follow the day's counters now, not the backups (HANDOFF §3 "Rad level"). It waits for
-  the owner to merge its PR; never merge it yourself. Not tried on a real iPhone.
+  header's RADS follow the day's counters now, not the backups (HANDOFF §3 "Rad level"). Merged
+  (PR #44) at the owner's word, and seen by him on his iPhone.
+- **Max HP** (2026-12-08, same session): the rad level's long memory, from the years the owner enters
+  (HANDOFF §3 "Max HP"). It waits for the owner's word to merge its PR; never merge it on your own.
+  Not tried on a real iPhone.
 - PRs #39 to #42 were merged by the owner and are live: the urge decoder record, places quests,
   instant open, the data-format guard, Undo last replace and the design recheck.
 - **PR #43 is open** (branch `claude/laughing-dijkstra-14x4dd`), waiting for the owner to merge;
@@ -16,13 +19,13 @@
     source, STATUS and VITALS redraw faster;
   - data safety: damaged backups show no "[object Object]"; random tests (fuzz, actions);
   - CI runs the tests a second time on Montréal's clock (`TZ=America/Toronto`).
-- `node --test`: 403 pass, 0 fail (UTC, Toronto, Tokyo; the 393 before the rad level passed in 10 time zones). Random but repeatable tests:
+- `node --test`: 412 pass, 0 fail (UTC, Toronto, Tokyo; the 393 before the rad level passed in 10 time zones). Random but repeatable tests:
   `tests/fuzz.test.js` (a backup damaged 400 ways), `tests/actions.test.js` (1,200 actions, the
-  numbers add up). Expect 403: a lower total means a test file was lost (it happened once).
+  numbers add up). Expect 412: a lower total means a test file was lost (it happened once).
 - Checked, nothing to fix: landscape, accessible names, focus rings, a long session (no leak), a
   year's backup (575 KB, under the 5 MB import limit), date formatting at opening.
 - `sw.js` VERSION is a hash of the app files: after any app file change run `node tools/stamp-sw.js`
-  (the tests fail otherwise). `DATA_SCHEMA` (js/state.js) is 2: raise it when a version saves fields
+  (the tests fail otherwise). `DATA_SCHEMA` (js/state.js) is 3: raise it when a version saves fields
   an older one would drop.
 - Details: `PIBBOY_OPTIMIZATION_LOG.md`; status: `PIBBOY_OPTIMIZATION_PLAN.md`.
 - Known failures: none.

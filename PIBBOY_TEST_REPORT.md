@@ -4,6 +4,8 @@ Only results actually run are listed. Command: `node --test` (Node's built-in ru
 
 | Date | Scope | Result |
 |------|-------|--------|
+| 2026-12-08 | Full suite with max HP (9 new tests) | 412 pass, 0 fail (also `TZ=America/Toronto`, `TZ=Asia/Tokyo`) |
+| 2026-12-08 | Chromium at 390 and 320 px: max HP's card (asking, the years' form, the bar), the form filled and saved by taps, then the page reloaded | saved and reloaded data identical, no script errors, no sideways scroll |
 | 2026-12-08 | Full suite with the rad level (10 new tests) | 403 pass, 0 fail (also `TZ=America/Toronto`, `TZ=Asia/Tokyo`) |
 | 2026-12-08 | Chromium at 390 and 320 px: the rad level's card (set, not set), the header's meter and its tap, + on a counter, a RadAway | no page errors, no sideways scroll |
 | 2026-10-23 | Full suite after the books list | 393 pass, 0 fail (also `TZ=America/Toronto`) |

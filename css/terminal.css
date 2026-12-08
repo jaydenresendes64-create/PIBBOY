@@ -1707,7 +1707,9 @@ canvas.item-model{
 .radl-flow span{ border:1px solid var(--line); border-radius:3px; padding:8px 4px; text-align:center; font-size:0.66rem; line-height:1.3; color:var(--text-dim); }
 .radl-flow b{ display:block; margin-bottom:3px; font-family:'VT323',ui-monospace,monospace; font-size:1.4rem; font-weight:400; line-height:1; color:var(--amber); }
 .radl-net{ margin:8px 0 0; font-size:0.8rem; color:var(--phosphor); }
-.radl-net.up{ color:var(--danger); }
+.radl-net.up, .radl-net.down{ color:var(--danger); }
+.radl-of{ font-size:0.8rem; letter-spacing:0.08em; color:var(--text-dim); }
+.vital-sub.hp-line{ margin:6px 0 0; }
 .vital-sub.radl-note{ margin:6px 0 0; color:var(--amber); }
 .vital-sub.radl-title{ margin:12px 0 6px; color:var(--phosphor); }
 .radl-net + .count-row, .radl-note + .count-row{ margin-top:10px; }
@@ -1724,7 +1726,7 @@ canvas.item-model{
 .radl-hist i.est.last{ border-color:var(--amber); background:none; }
 .radl-info{ margin-top:10px; padding-top:8px; border-top:1px solid var(--line); font-size:0.72rem; line-height:1.5; color:var(--text-dim); }
 .radl-info p{ margin:0 0 6px; }
-.radl-sel{ min-width:84px; min-height:40px; border:1px solid var(--line); border-radius:3px; background:var(--bg); color:var(--phosphor); padding:6px 8px; }
+.radl-sel{ flex:none; min-width:84px; min-height:40px; border:1px solid var(--line); border-radius:3px; background:var(--bg); color:var(--phosphor); padding:6px 8px; }
 .field-report{ font-size:0.84rem; line-height:1.5; margin:8px 0 0; }
 .field-tag{ color:var(--amber); letter-spacing:0.08em; }
 /* What the check-in and the urge decoder have to say (js/insight.js): short
