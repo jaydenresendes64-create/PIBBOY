@@ -17,8 +17,8 @@
  *   error     low double buzz
  *   step      a skill's - / + button
  *   mapSelect a place opened on the MAP (a city picked, a marker tapped)
- *   geiger    a Geiger counter's crackle: rads, time to back up
- *   radaway   a falling whir into a chime: a backup made, the rads drained
+ *   geiger    a Geiger counter's crackle: rads coming in, a tap on a day counter
+ *   radaway   a falling whir into a chime: a RadAway ticked, the rads drain faster
  *   key       a small keystroke: each line of the RobCo boot (js/boot.js)
  *   ping      a soft sonar ping: the scanner's sweep crossing a blip (js/radar.js)
  *   perk      a card stamped, then a chord: a perk taken
@@ -297,7 +297,7 @@
       hiss(t, 0.012, 0.16, 'bandpass', vary(2400, 0.08), 1.3, 0.001);
       tone('square', vary(900, 0.05), null, t, 0.01, 0.03, 0.001);
     },
-    radaway: function(t){                                                // a backup: the rads drain away
+    radaway: function(t){                                                // a RadAway: the rads drain away
       tone('sine', 1500, 280, t, 0.75, 0.07, 0.05);                     // falling whir
       hiss(t, 0.65, 0.07, 'bandpass', 1100, 0.6, 0.12);
       tone('triangle', 1046.5, null, t+0.72, 0.3, 0.09);                // clean chime

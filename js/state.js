@@ -8,7 +8,7 @@
  *   level: number, xp: number, xpToNext: number, lifetimeXp: number,
  *   lifetimeLogEntries: number,             // every accepted entry, even past the LOG_MAX (200) kept in `log`
  *   capsQuestsLinked: true,                 // linkCapsQuests() has run on this document (see migrate())
- *   lastBackup: 'YYYY-M-D'|null,            // the day of the last Export backup (rads, Settings)
+ *   lastBackup: 'YYYY-M-D'|null,            // the day of the last Export backup (Settings, the notice)
  *   unspentSpecialPoints: number,           // level-up points not yet placed
  *   perks: { [perk id]: rank(1-ranks) },    // the perks taken (PERKS); older saves: see migrate()
  *   unspentPerkPoints: number,              // a perk point comes with each level-up too
@@ -47,7 +47,14 @@
  *                                           // from 4:00 to 4:00, dated the day it starts (vitalsDayStr);
  *               energy, mood, hunger, tension, sleep, craving: number(0-10),   // logged: the day's
  *               pulse: number(PULSE_MIN-PULSE_MAX)|null,   // check-in was paid (logVitals)
- *               radN, radT: number(0-RAD_COUNT_MAX) } ],
+ *               radN, radT: number(0-RAD_COUNT_MAX),   // the day's counters (stepRads); the rad level
+ *               radC?: number(1-RAD_COUNT_MAX),        // reads them with: a third counter (only once
+ *               zero?: true,                            // tapped), a day without any dose confirmed,
+ *               away?: [ RAD_AWAYS key ] } ],           // and the RadAways ticked that day
+ *   rad: {                                  // the rad level, the header's meter (see "the rad level")
+ *     base: { N, T, C: number(0-RAD_COUNT_MAX) }|null,   // the player's usual day, a count a counter
+ *     since: 'YYYY-M-D'|null                // and the VITALS day it was set; null: not set yet
+ *   },                                      // (older saves: not set)
  *   urges: {                                // VITALS' urge decoder
  *     active: { start: ms, need: one of URGE_NEEDS, rounds: number,   // the timer running, and what
  *               intensity: 0-10, trigger: URGE_TRIGGERS key|'',       // was noted meanwhile (0 / '' /
@@ -179,7 +186,7 @@
   // The saved data's format (storage.js stamps every copy with it). Raise it
   // by one whenever a version saves fields an older version would drop:
   // an older version then stops saving instead of writing over them.
-  var DATA_SCHEMA = 1;
+  var DATA_SCHEMA = 2;
   var PIN_RADIUS_MIN = 100, PIN_RADIUS_MAX = 5000;
   var PLACE_NAME_MAX = 80, PLACE_NOTE_MAX = 500;
   var ROUTE_NAME_MAX = 120, ROUTE_STOPS_MAX = 25, ROUTE_PATH_MAX = 200000;
@@ -295,6 +302,7 @@
     chems:{ cleanSince:null, best:0, totalClean:0, claimed:[], lapses:[] },
     streaks:[],
     vitals:[],
+    rad:{ base:null, since:null },
     urges:{ active:null, log:[], copes:DEFAULT_COPES },
     trials:{ custom:[], hidden:[], log:[], active:null }
   };
@@ -328,6 +336,8 @@
     urgeCopeEdit: false,        // the ways show their × (removable)
     urgeHistory: 0,             // how many of the decoder's last urges are unfolded (0: folded)
     vitalsView: 'checkin',      // VITALS shows 'checkin' or 'trials'
+    radForm: false,             // the rad level's usual day is being set (VITALS)
+    radInfo: false,             // "How it works" is unfolded under the rad level
     trialOpen: null,            // id of the trial whose panel (timer, result) is open
     trialCount: null,           // {id, n}: the tap counter of that trial's set
     trialConfirm: null,         // {id, value}: the result whose saving awaits "Yes, save"
@@ -510,7 +520,7 @@
   function migrateVitals(doc){
     if (!Array.isArray(doc.vitals)) doc.vitals = [];
     if (!Array.isArray(doc.streaks)) doc.streaks = [];
-    ['chems','urges','statTrain','trials'].forEach(function(part){
+    ['chems','urges','statTrain','trials','rad'].forEach(function(part){
       if (!doc[part] || typeof doc[part]!=='object' || Array.isArray(doc[part])) doc[part] = {};
     });
   }
@@ -680,16 +690,9 @@
     var d = backupDays();
     return d===null ? (app.state.lifetimeXp||0)>0 : d>=BACKUP_DUE_DAYS;
   }
-  // Rads, the header's meter: the same reminder, the Fallout way. They build
-  // up RADS_PER_DAY a day since the last backup, up to RADS_MAX; never backed
-  // up with progress to lose is RADS_MAX. A backup is the RadAway: back to 0.
-  // (BACKUP_DUE_DAYS is 560 rads.)
-  var RADS_PER_DAY = 40, RADS_MAX = 1000;
-  function rads(){
-    var d = backupDays();
-    if (d===null) return (app.state.lifetimeXp||0)>0 ? RADS_MAX : 0;
-    return clamp(d*RADS_PER_DAY, 0, RADS_MAX);
-  }
+  // (Until 2026-12 the header's rads counted the days without a backup. They
+  // are the rad level now, further down; the reminder keeps Settings' line,
+  // the day's notice and the boot's.)
 
   // ---------- once a day: daily quests and streak check-ins ----------
   // Done today, for a date saved when it was done. A date of tomorrow still
@@ -997,7 +1000,7 @@
     record('SPECIAL_RAISED', {stat:key, value:s.stats[key]}, 0);
     return true;
   }
-  // A backup file handed over: today is the last backup (the rads drain).
+  // A backup file handed over: today is the last backup (the reminder stops).
   function markBackup(){
     app.state.lastBackup = todayStr();
     record('BACKUP_MADE', {}, 0);
@@ -1075,10 +1078,14 @@
     var text = String(value===undefined || value===null ? '' : value).trim(), v = Math.round(Number(text));
     return (vitalsToday(true).pulse = text && isFinite(v) && v>=PULSE_MIN && v<=PULSE_MAX ? v : null);
   }
-  // One more (dir > 0) or one less on a counter, 'N' or 'T'.
+  // One more (dir > 0) or one less on a counter, 'N', 'T' or 'C'. A tap on
+  // one takes back the day's confirmed zero. Returns the count kept.
   function stepRads(which, dir){
-    var e = vitalsToday(true), field = which==='T' ? 'radT' : 'radN';
-    return (e[field] = clamp((Number(e[field])||0) + (Number(dir)>0 ? 1 : -1), 0, RAD_COUNT_MAX));
+    var e = vitalsToday(true), kind = RAD_KINDS.indexOf(which)!==-1 ? which : 'N', field = 'rad'+kind;
+    var v = clamp((Number(e[field])||0) + (Number(dir)>0 ? 1 : -1), 0, RAD_COUNT_MAX);
+    if (kind==='C' && v===0) delete e[field]; else e[field] = v;      // radC: only once tapped
+    if (radDose(e)>0) delete e.zero;
+    return v;
   }
   // The day's check-in, once: null when it was logged already, else
   // award()'s result with `trained` (the stats it raised).
@@ -1107,6 +1114,125 @@
     Object.keys(e).forEach(function(k){ copy[k] = e[k]; });
     copy.ago = Math.round(today - dayNumber(e.date));
     return copy;
+  }
+
+  // ---------- the rad level: what the body carries ----------
+  // The header's rad meter (the owner's design, 2026-12-08; until then rads
+  // counted the days without a backup). An estimate worked out from the
+  // day's counters (VITALS' RADS // type N, T and C: what each one counts is
+  // the owner's own business and stays out of this code). A game number, not
+  // a measure of anything.
+  //   each VITALS day:  level = the last close × (1 − drain) + dose
+  //   dose   RAD_WEIGHTS for each tap on a counter
+  //   drain  RAD_DRAIN of the level a day, a tenth more (RAD_AWAY_BOOST) for
+  //          each RadAway ticked that day (RAD_AWAYS: sleep, move, food)
+  // It starts from the usual day the player sets (state.rad): the level a
+  // steady usual day settles at. A day with no tap on a counter and no zero
+  // day confirmed closes as a usual day (the average of the counted days
+  // among the RAD_USUAL_DAYS before it; the base when fewer than
+  // RAD_USUAL_MIN were), so nothing drains just because nothing was noted.
+  // Only the taps are saved: the level is worked out from them each time.
+  var RAD_KINDS = ['N', 'T', 'C'];
+  var RAD_WEIGHTS = {N:1, T:3, C:10};
+  var RAD_DRAIN = 0.07, RAD_AWAY_BOOST = 0.1;
+  var RAD_AWAYS = ['sleep', 'move', 'food'];
+  var RAD_USUAL_DAYS = 14, RAD_USUAL_MIN = 3;
+  var RAD_SPAN = 180;                 // the days worked out: an older one weighs nothing by then
+  var RADS_MAX = 1000;                // the meter's scale; a level past it shows as it is
+  var RAD_ZONES = [{min:1000, name:'OFF THE SCALE', z:5}, {min:700, name:'CRITICAL', z:4}, {min:400, name:'HEAVY', z:3},
+    {min:100, name:'LOADED', z:2}, {min:1, name:'LIGHT', z:1}, {min:0, name:'CLEAR', z:0}];
+  function radDose(e){
+    if (!e) return 0;
+    return RAD_KINDS.reduce(function(sum, k){ return sum + (Number(e['rad'+k])||0)*RAD_WEIGHTS[k]; }, 0);
+  }
+  // The day says something about its dose: a tap on a counter, or a zero day confirmed.
+  function radCounted(e){ return !!e && (radDose(e)>0 || e.zero===true); }
+  function radAways(e){
+    var list = e && Array.isArray(e.away) ? e.away : [];
+    return RAD_AWAYS.filter(function(k){ return list.indexOf(k)!==-1; }).length;
+  }
+  function radDrain(e){ return RAD_DRAIN*(1+RAD_AWAY_BOOST*radAways(e)); }
+  function radBaseDose(){
+    var b = app.state.rad && app.state.rad.base;
+    return b ? RAD_KINDS.reduce(function(sum, k){ return sum + (Number(b[k])||0)*RAD_WEIGHTS[k]; }, 0) : 0;
+  }
+  function radZone(level){
+    for (var i=0;i<RAD_ZONES.length;i++){ if (level>=RAD_ZONES[i].min) return RAD_ZONES[i]; }
+    return RAD_ZONES[RAD_ZONES.length-1];
+  }
+  function dayOf(n){ var d = new Date(n*864e5); return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate(); }
+  // Every VITALS day since the usual day was set (the latest RAD_SPAN), oldest
+  // first, today last: {date, open, drained, dose, counted, level, usual}.
+  // `level` is the day's close (today's: so far), `open` the close before it,
+  // `usual` what the day counts as if left empty. null until the usual day is set.
+  function radSeries(){
+    var r = app.state.rad, today = dayNumber(vitalsDayStr());
+    var start = r && r.base ? dayNumber(r.since) : NaN;
+    if (!isFinite(start)) return null;
+    if (start>today) start = today;                    // a clock set back
+    var byDay = {};
+    app.state.vitals.forEach(function(v){ byDay[dayNumber(v.date)] = v; });
+    function usual(n){
+      var sum = 0, count = 0;
+      for (var i=1;i<=RAD_USUAL_DAYS;i++){
+        var e = byDay[n-i];
+        if (radCounted(e)){ sum += radDose(e); count++; }
+      }
+      return count>=RAD_USUAL_MIN ? sum/count : radBaseDose();
+    }
+    var load = radBaseDose()/RAD_DRAIN, out = [];
+    for (var n=Math.max(start, today-RAD_SPAN);n<=today;n++){
+      var e = byDay[n] || null, counted = radCounted(e), usually = usual(n);
+      var dose = counted || n===today ? radDose(e) : usually;
+      var open = load, drained = open*radDrain(e);
+      load = open-drained+dose;
+      out.push({date:dayOf(n), open:open, drained:drained, dose:dose, counted:counted, level:load, usual:usually});
+    }
+    return out;
+  }
+  // The rad level now, in whole numbers as shown: its zone, the last close,
+  // what today drained and added so far, the RadAways ticked, whether today
+  // is counted yet and what it counts as if left empty. null until it's set.
+  function radNow(){
+    var series = radSeries();
+    if (!series) return null;
+    var t = series[series.length-1], level = Math.round(t.level), open = Math.round(t.open);
+    return {level:level, zone:radZone(level), open:open, drained:Math.round(t.drained), dose:t.dose, net:level-open,
+      aways:radAways(vitalsToday(false)), counted:t.counted, usual:Math.round(t.usual)};
+  }
+  // The header's number: the rad level, 0 until it's set.
+  function rads(){ var now = radNow(); return now ? now.level : 0; }
+  // A counter ('N', 'T' or 'C') tapped today or yesterday (VITALS days).
+  function radRecent(kind){
+    var today = dayNumber(vitalsDayStr());
+    return app.state.vitals.some(function(v){
+      var ago = today-dayNumber(v.date);
+      return (ago===0 || ago===1) && (Number(v['rad'+kind])||0)>0;
+    });
+  }
+  // The usual day, set or changed ({N, T, C}: a count a counter): the level
+  // starts again from where that day settles. Returns the base kept.
+  function setRadBase(counts){
+    var base = {};
+    RAD_KINDS.forEach(function(k){ base[k] = clamp(Math.round(num(counts && counts[k], 0)), 0, RAD_COUNT_MAX); });
+    app.state.rad = {base:base, since:vitalsDayStr()};
+    return base;
+  }
+  // A day without any dose, confirmed (true) or taken back: it only holds
+  // while the counters are at 0. Returns what holds.
+  function setRadZero(on){
+    var e = vitalsToday(true);
+    if (on && radDose(e)===0) e.zero = true; else delete e.zero;
+    return e.zero===true;
+  }
+  // A RadAway ticked or unticked for the day ('sleep', 'move' or 'food').
+  // Returns whether it's on now; null for another word.
+  function toggleRadAway(key){
+    if (RAD_AWAYS.indexOf(key)===-1) return null;
+    var e = vitalsToday(true), had = Array.isArray(e.away) ? e.away : [], on = had.indexOf(key)===-1;
+    var list = RAD_AWAYS.filter(function(k){ return k===key ? on : had.indexOf(k)!==-1; });
+    if (list.length) e.away = list; else delete e.away;
+    return on;
   }
 
   // ---------- the chem-free streak, and the player's own ----------
@@ -1652,7 +1778,7 @@
     {id:'specialist', name:'Specialist', how:'A skill at 50', found:function(s){ return highest(s.skills)>=50; }},
     {id:'special', name:'S.P.E.C.I.A.L.ist', how:'A S.P.E.C.I.A.L. stat at 10', found:function(s){ return highest(s.stats)>=10; }},
     {id:'perks', name:'Perk Collector', how:'Take 3 perks', found:function(s){ return Object.keys(s.perks||{}).length>=3; }},
-    {id:'radfree', name:'Rad-Free', how:'Make a backup (RadAway)', found:function(s){ return !!s.lastBackup; }},
+    {id:'radfree', name:'Rad-Free', how:'Make a backup', found:function(s){ return !!s.lastBackup; }},
     {id:'archivist', name:'Archivist', how:'Record 5 holotapes', found:function(s){ return (s.lifetimeHolotapes||0)>=5; }}
   ];
   // The bobbleheads found by this change: {found: [bobblehead], xp, leveled},
@@ -1928,9 +2054,22 @@
       out.pulse = pulse>=PULSE_MIN && pulse<=PULSE_MAX ? pulse : null;
       out.radN = clamp(Math.round(num(v.radN, 0)), 0, RAD_COUNT_MAX);
       out.radT = clamp(Math.round(num(v.radT, 0)), 0, RAD_COUNT_MAX);
+      // The rad level's own: kept only when there's something to keep.
+      var radC = clamp(Math.round(num(v.radC, 0)), 0, RAD_COUNT_MAX);
+      if (radC>0) out.radC = radC;
+      if (v.zero===true && !(out.radN || out.radT || radC)) out.zero = true;
+      var away = RAD_AWAYS.filter(function(k){ return Array.isArray(v.away) && v.away.indexOf(k)!==-1; });
+      if (away.length) out.away = away;
       byDay[date] = out;
     });
     s.vitals = Object.keys(byDay).map(function(d){ return byDay[d]; }).sort(byDate).slice(-VITALS_MAX);
+    // The rad level's usual day: a count a counter and the day it was set, or not set.
+    var rad = s.rad && typeof s.rad==='object' ? s.rad : {}, since = normalizeDate(rad.since), base = null;
+    if (since && rad.base && typeof rad.base==='object' && !Array.isArray(rad.base)){
+      base = {};
+      RAD_KINDS.forEach(function(k){ base[k] = clamp(Math.round(num(rad.base[k], 0)), 0, RAD_COUNT_MAX); });
+    }
+    s.rad = {base:base, since:base ? since : null};
     // The urges: the player's ways first (a name each, no two the same), then
     // what the timer and the log say about them (urges logged before
     // outcomes were kept were all ridden out).
@@ -2235,6 +2374,18 @@
   ST.backupDue = backupDue;
   ST.rads = rads;
   ST.RADS_MAX = RADS_MAX;
+  ST.RAD_KINDS = RAD_KINDS;
+  ST.RAD_WEIGHTS = RAD_WEIGHTS;
+  ST.RAD_DRAIN = RAD_DRAIN;
+  ST.RAD_AWAYS = RAD_AWAYS;
+  ST.RAD_COUNT_MAX = RAD_COUNT_MAX;
+  ST.radSeries = radSeries;
+  ST.radNow = radNow;
+  ST.radZone = radZone;
+  ST.radRecent = radRecent;
+  ST.setRadBase = setRadBase;
+  ST.setRadZero = setRadZero;
+  ST.toggleRadAway = toggleRadAway;
   ST.motion = motion;
   ST.stayStill = stayStill;
   ST.commas = commas;

@@ -1,7 +1,8 @@
 /**
  * VITALS — the owner's own design, brought over from their in-Claude
  * version (2026-10-09): the day's check-in (how you feel, 0 to 10; the
- * resting pulse; two counters), the last seven days with their averages,
+ * resting pulse), the rad level under it (the header's meter in full, with
+ * the day's three counters), the last seven days with their averages,
  * the urge decoder (name the real need, then a 20-minute timer) and the
  * chem-free streak's card.
  *
@@ -334,12 +335,110 @@
       '<button class="step-btn" data-vital="rad" data-key="'+key+'" data-dir="1" aria-label="One more, '+label+'">+</button>'+
     '</div></div>';
   }
-  // The day's two counters, a tap on + each time, any time of the day:
-  // on the check-in card, folded or not.
+  // The day's three counters, a tap on + each time, any time of the day:
+  // on the rad level's card, in sight whether the check-in is folded or not.
   function countsHtml(e){
     return countRowHtml('N', 'RADS // type N', e ? e.radN : 0)+
       countRowHtml('T', 'RADS // type T', e ? e.radT : 0)+
+      countRowHtml('C', 'RADS // type C', e ? e.radC : 0)+
       '<p class="vital-fine count-hint">Tap + each time, any time of the day. It saves on its own.</p>';
+  }
+  // ---------- the rad level ----------
+  // The header's meter in full, under the check-in (folded or not): the
+  // level and its zone, what today drained and added, the day's counters,
+  // the RadAways, the last closes. Until the usual day is set, its form.
+  // The rules are in js/state.js ("the rad level").
+  var AWAY_LABELS = {sleep:['SLEEP', '7 h or more'], move:['MOVE', '30 min, a walk counts'], food:['FOOD', '2 real meals']};
+  function radOptionsHtml(picked){
+    var out = '';
+    for (var i=0;i<=ST.RAD_COUNT_MAX;i++) out += '<option value="'+i+'"'+(i===picked ? ' selected' : '')+'>'+i+'</option>';
+    return out;
+  }
+  function radFormHtml(){
+    var base = app.state.rad.base;
+    return '<p class="vital-sub">'+(base ? 'Change your usual day. Saving starts the level again from where that day settles.'
+        : 'Not set yet. Enter your usual day, honestly: the level starts from where that day settles.')+'</p>'+
+      ST.RAD_KINDS.map(function(k){
+        return '<div class="count-row"><label for="rad-base-'+k+'">Type '+k+', a usual day</label>'+
+          '<select class="radl-sel" id="rad-base-'+k+'">'+radOptionsHtml(base ? num(base[k]) : 0)+'</select></div>';
+      }).join('')+
+      '<div class="vital-btns"><button class="vital-btn hot" data-vital="rad-save">Set the level</button>'+
+        (base ? '<button class="vital-btn quiet" data-vital="rad-form">Cancel</button>' : '')+'</div>';
+  }
+  function radGaugeHtml(now){
+    var zone = now.zone, share = clamp(now.level/ST.RADS_MAX, 0, 1).toFixed(3);
+    return '<div class="radl-main"><span class="radl-num">'+now.level+'</span><span class="radl-zone z'+zone.z+'">'+zone.name+'</span></div>'+
+      '<div class="radl-bar" role="img" aria-label="'+now.level+' rads on a scale of '+ST.RADS_MAX+', '+zone.name.toLowerCase()+'">'+
+        '<span class="radl-fill z'+zone.z+'" style="transform:scaleX('+share+')"></span>'+
+        '<span class="radl-tick" style="left:10%"></span><span class="radl-tick" style="left:40%"></span><span class="radl-tick" style="left:70%"></span>'+
+      '</div>'+
+      '<div class="radl-flow">'+
+        '<span><b>'+now.open+'</b>last close</span>'+
+        '<span><b>&minus;'+now.drained+'</b>drained today</span>'+
+        '<span><b>+'+now.dose+'</b>dose today</span>'+
+      '</div>'+
+      '<p class="radl-net'+(now.net>0 ? ' up' : '')+'">'+
+        (now.net<0 ? '▼ '+(-now.net)+' under the last close' : now.net>0 ? '▲ '+now.net+' over the last close' : 'Level with the last close')+
+        (now.aways ? ' · RadAway +'+(now.aways*10)+'% drain' : '')+'</p>'+
+      (now.counted ? '' : '<p class="vital-sub radl-note">No tap today yet. A day left empty counts as a usual day (+'+now.usual+').</p>');
+  }
+  function radAwaysHtml(e){
+    var ticked = e && Array.isArray(e.away) ? e.away : [], easy = ST.radRecent('C');
+    return '<p class="vital-sub radl-title">RadAway: each one speeds today’s drain</p><div class="radl-away">'+
+      ST.RAD_AWAYS.map(function(k){
+        var on = ticked.indexOf(k)!==-1, walk = k==='move' && easy;
+        return '<button class="radl-chip" data-vital="rad-away" data-key="'+k+'" aria-pressed="'+on+'">'+(walk ? 'WALK' : AWAY_LABELS[k][0])+
+          '<span class="btn-sub">'+(walk ? '30 min, easy pace' : AWAY_LABELS[k][1])+'</span></button>';
+      }).join('')+'</div>'+
+      (easy ? '<p class="vital-fine radl-warn">Type C today or yesterday: walk only, no hard effort. Chest pain: call 911.</p>' : '');
+  }
+  // The last closes as small bars (a day without a tap: hollow), lowest to highest of the lot.
+  function radHistoryHtml(){
+    var series = ST.radSeries() || [], closes = series.slice(0, -1).slice(-14);
+    if (closes.length<2) return '';
+    var levels = closes.map(function(d){ return Math.round(d.level); });
+    var lo = Math.min.apply(null, levels), hi = Math.max.apply(null, levels), last = levels.length-1;
+    var empty = closes.slice(-7).filter(function(d){ return !d.counted; }).length;
+    return '<p class="vital-sub radl-title">Last '+closes.length+' closes: '+levels[0]+' to '+levels[last]+'</p>'+
+      '<div class="radl-hist" role="img" aria-label="The closing level over the last '+closes.length+' days, from '+levels[0]+' to '+levels[last]+'">'+
+        closes.map(function(d, i){
+          var share = hi===lo ? 0.5 : 0.15+0.85*(levels[i]-lo)/(hi-lo);
+          return '<i class="'+(d.counted ? '' : 'est')+(i===last ? ' last' : '')+'" style="transform:scaleY('+share.toFixed(2)+')"></i>';
+        }).join('')+
+      '</div>'+
+      (empty ? '<p class="vital-fine">'+plural(empty, 'day')+' of the last 7 had no tap: counted as '+(empty===1 ? 'a usual day' : 'usual days')+'.</p>' : '');
+  }
+  function radInfoHtml(){
+    var w = ST.RAD_WEIGHTS;
+    return '<div class="radl-info">'+
+      '<p>Today’s level = the last close, minus the drain, plus the dose.</p>'+
+      '<p>Dose: a tap on type N adds '+w.N+', on type T '+w.T+', on type C '+w.C+'.</p>'+
+      '<p>Drain: '+Math.round(ST.RAD_DRAIN*100)+'% of the level a day. Each RadAway adds a tenth to that drain: it speeds recovery, it never cancels a dose.</p>'+
+      '<p>A day left empty counts as a usual day, so nothing drains by not logging. The day starts at 4:00.</p>'+
+      '<p>Zones: loaded from 100, heavy from 400, critical from 700, off the scale from '+ST.RADS_MAX+'.</p>'+
+    '</div>';
+  }
+  function radCardHtml(){
+    var e = ST.vitalsToday(false), now = ST.radNow(), form = !now || app.radForm;
+    var zero = !!(e && e.zero===true);
+    return '<div class="radl-card" id="rad-card"><div class="panel-title">Rad level</div>'+
+      (form ? radFormHtml() : radGaugeHtml(now))+
+      countsHtml(e)+
+      (!form && now.dose===0 ? '<div class="vital-btns"><button class="vital-btn '+(zero ? 'hot' : 'quiet')+'" data-vital="rad-zero" aria-pressed="'+zero+'">'+
+        (zero ? 'Zero day confirmed ✓' : 'Confirm a zero day')+'</button></div>' : '')+
+      (now ? radAwaysHtml(e)+radHistoryHtml() : '')+
+      '<p class="vital-fine">An estimate from your taps, not a medical test.</p>'+
+      '<div class="vital-btns"><button class="vital-btn quiet" data-vital="rad-info" aria-expanded="'+!!app.radInfo+'">How it works</button>'+
+        (form ? '' : '<button class="vital-btn quiet" data-vital="rad-form">Edit usual day</button>')+'</div>'+
+      (app.radInfo ? radInfoHtml() : '')+
+    '</div>';
+  }
+  // The header's rad meter tapped (events.js): CHECK-IN, at the rad level's card.
+  function showRad(){
+    app.vitalsView = 'checkin';
+    render();
+    var card = el('rad-card');
+    if (card && card.scrollIntoView) card.scrollIntoView({block:'start', behavior:ST.stayStill() ? 'auto' : 'smooth'});
   }
   // The average of the numbers given (null left out), one decimal; – for none.
   function average(values){
@@ -353,17 +452,18 @@
     var keys = ST.VITAL_KEYS;
     var html = '<div class="vt-wrap"><table class="vt"><thead><tr><th scope="col">DAY</th>'+
       keys.map(function(k){ return '<th scope="col"><abbr title="'+LABELS[k]+'">'+SHORT[k]+'</abbr></th>'; }).join('')+
-      '<th scope="col">BPM</th><th scope="col">N</th><th scope="col">T</th></tr></thead><tbody>';
+      '<th scope="col">BPM</th><th scope="col">N</th><th scope="col">T</th><th scope="col">C</th></tr></thead><tbody>';
     rows.forEach(function(r){
       html += '<tr><td>'+escapeHtml(shortDay(r.date))+'</td>'+
         keys.map(function(k){ return '<td>'+(r.logged ? num(r[k]) : '–')+'</td>'; }).join('')+
-        '<td>'+(r.pulse ? num(r.pulse) : '–')+'</td><td>'+num(r.radN)+'</td><td>'+num(r.radT)+'</td></tr>';
+        '<td>'+(r.pulse ? num(r.pulse) : '–')+'</td><td>'+num(r.radN)+'</td><td>'+num(r.radT)+'</td><td>'+num(r.radC)+'</td></tr>';
     });
     html += '<tr class="avg"><td>AVG</td>'+
       keys.map(function(k){ return '<td>'+average(rows.map(function(r){ return r.logged ? num(r[k]) : null; }))+'</td>'; }).join('')+
       '<td>'+average(rows.map(function(r){ return r.pulse ? num(r.pulse) : null; }))+'</td>'+
       '<td>'+average(rows.map(function(r){ return num(r.radN); }))+'</td>'+
-      '<td>'+average(rows.map(function(r){ return num(r.radT); }))+'</td></tr>';
+      '<td>'+average(rows.map(function(r){ return num(r.radT); }))+'</td>'+
+      '<td>'+average(rows.map(function(r){ return num(r.radC); }))+'</td></tr>';
     return html+'</tbody></table></div>';
   }
   // VITALS has two views, like a Pip-Boy tab's sub-tabs: CHECK-IN (the urge
@@ -468,7 +568,7 @@
 
   // ---------- the CHECK-IN view ----------
   function checkInViewHtml(){
-    var cards = {urge:urgeCardHtml, streak:function(){ return streakCardHtml()+ownStreaksHtml(); }, checkin:checkInCardHtml};
+    var cards = {urge:urgeCardHtml, streak:function(){ return streakCardHtml()+ownStreaksHtml(); }, checkin:function(){ return checkInCardHtml()+radCardHtml(); }};
     return order().map(function(c){ return cards[c](); }).join('')+
       '<div class="panel-title">Last 7 entries</div>'+tableHtml();
   }
@@ -479,7 +579,6 @@
       var step = nextStep();
       return html+'<div class="checkin-done">'+
         '<div class="checkin-line">CHECK-IN · DONE ✓ · '+briefText(e)+'</div>'+
-        countsHtml(e)+
         readingsHtml()+
         '<p class="field-report"><span class="field-tag">FIELD REPORT //</span> '+escapeHtml(fieldReport())+'</p>'+
         (step ? '<div class="next-step"><span class="next-text">NEXT: '+escapeHtml(step.name)+
@@ -501,7 +600,6 @@
     });
     html += '<div class="count-row"><label for="pulse-input">Resting pulse, bpm</label>'+
         '<input type="number" class="pulse-input" id="pulse-input" inputmode="numeric" min="'+ST.PULSE_MIN+'" max="'+ST.PULSE_MAX+'" placeholder="--" value="'+(e && e.pulse ? num(e.pulse) : '')+'"></div>'+
-      countsHtml(e)+
       '<div class="vital-btns">'+
         (e && e.logged
           ? '<button class="vital-btn" data-vital="checkin-fold">Done ✓</button><span class="vital-sub inline">Changes save on their own.</span>'
@@ -841,9 +939,39 @@
     'rad': function(btn, key){
       var dir = parseInt(btn.getAttribute('data-dir') || '0', 10);
       ST.stepRads(key, dir);
+      if (dir>0) sound('geiger');
       redraw('[data-vital="rad"][data-key="'+key+'"][data-dir="'+dir+'"]');
+      ST.render.renderHeader();
       save();
     },
+    // The rad level's card: a zero day, a RadAway, the usual day's form, how it works.
+    'rad-zero': function(){
+      var e = ST.vitalsToday(false);
+      ST.setRadZero(!(e && e.zero===true));
+      redraw('[data-vital="rad-zero"]');
+      ST.render.renderHeader();
+      save();
+    },
+    'rad-away': function(btn, key){
+      if (ST.toggleRadAway(key)) sound('radaway');
+      redraw('[data-vital="rad-away"][data-key="'+key+'"]');
+      ST.render.renderHeader();
+      save();
+    },
+    'rad-form': function(){
+      app.radForm = !app.radForm;
+      redraw(app.radForm ? '#rad-base-N' : '[data-vital="rad-form"]');
+    },
+    'rad-save': function(){
+      var counts = {};
+      ST.RAD_KINDS.forEach(function(k){ var box = el('rad-base-'+k); counts[k] = box ? box.value : 0; });
+      ST.setRadBase(counts);
+      app.radForm = false;
+      save(true);
+      redraw('[data-vital="rad-form"]');
+      ST.render.renderHeader();
+    },
+    'rad-info': function(){ app.radInfo = !app.radInfo; redraw('[data-vital="rad-info"]'); },
     'vitals-log': function(){
       // A new VITALS day began (4:00) since the form was drawn: show the new
       // day's form first, rather than log values the screen didn't show.
@@ -925,6 +1053,7 @@
     var typing = document.activeElement;
     if (typing && /^(INPUT|SELECT|TEXTAREA)$/.test(typing.tagName) && typing.closest && typing.closest('#tab-vitals')) return;
     render();
+    ST.render.renderRads();          // the header's meter closes its day at 4:00 too
   }
 
   // The tab opened (events.js): drawn fresh, a day may have passed.
@@ -951,7 +1080,7 @@
   ST.vitals = {
     init: init, render: render, onTab: onTab, stop: stop, markTab: markTab, refreshIfNewDay: refreshIfNewDay,
     locked: locked, refuse: refuse, toggleLock: toggleLock,
-    order: order, fieldReport: fieldReport, nextStep: nextStep, readingsHtml: readingsHtml,
+    order: order, fieldReport: fieldReport, nextStep: nextStep, readingsHtml: readingsHtml, showRad: showRad,
     clockText: clockText, boxDate: boxDate, alertState: alertState
   };
 })(window.StatusTerminal);

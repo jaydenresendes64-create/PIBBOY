@@ -1,7 +1,7 @@
 /**
  * RobCo boot — after "TAP TO POWER ON", the terminal types its startup
  * letter by letter, like a RobCo termlink: the logon, then MALIK's real
- * status (level, quests, today's dailies, rads, the weather outside), then
+ * status (level, quests, today's dailies, rads, the last backup, the weather outside), then
  * the app. Once a day (the first power-on of the day), about 2.5 seconds;
  * a tap shows it all at once, a second tap (or the end) opens the app.
  * Only with the power-on screen on (Settings: Power-on screen), and never
@@ -68,9 +68,10 @@
     }
     if ((state.unspentSpecialPoints||0)>0) out.push(dots('S.P.E.C.I.A.L.', 14)+state.unspentSpecialPoints+' POINT'+(state.unspentSpecialPoints>1 ? 'S' : '')+' TO ASSIGN');
     if ((state.unspentPerkPoints||0)>0) out.push(dots('PERKS', 14)+state.unspentPerkPoints+' TO CHOOSE (PERK CHART)');
-    var days = ST.backupDays(), rads = ST.rads();
-    out.push(dots('RADS', 14)+rads+'  ('+(days===null ? 'NO BACKUP YET' : 'LAST BACKUP '+(days<=0 ? 'TODAY' : days+' DAY'+(days>1 ? 'S' : '')+' AGO'))+')');
-    if (ST.backupDue()) out.push('>> RADAWAY ADVISED: TAP THE RAD METER');
+    var days = ST.backupDays(), rad = ST.radNow();
+    out.push(dots('RADS', 14)+(rad ? rad.level+'  ('+rad.zone.name+')' : 'NOT SET  (VITALS: SET YOUR USUAL DAY)'));
+    out.push(dots('BACKUP', 14)+(days===null ? 'NONE YET' : days<=0 ? 'TODAY' : days+' DAY'+(days>1 ? 'S' : '')+' AGO'));
+    if (ST.backupDue()) out.push('>> BACKUP ADVISED: SETTINGS, EXPORT BACKUP');
     out.push(dots('WEATHER', 14)+ST.weather.line(weather));
     if (weather) out.push('>> '+ST.weather.describe(weather.code, weather.isDay).alert);
     out.push('', 'WELCOME BACK, MALIK.');
