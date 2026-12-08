@@ -1,4 +1,4 @@
-// events.js: a backup (RadAway) is handed over one at a time. A second tap
+// events.js: a backup is handed over one at a time. A second tap
 // while the share sheet opens would be refused by the phone, and must never
 // count as a backup that didn't happen.
 'use strict';
@@ -28,7 +28,7 @@ test('a second tap while a backup is being handed over does nothing', async t =>
 
   tap('export-btn');                                  // a new try opens the sheet again
   assert.equal(shares.length, 2);
-  shares[1](true);                                    // handed over: the RadAway
+  shares[1](true);                                    // handed over: a backup made
   await app.settle();
   assert.equal(ST.app.state.lastBackup, ST.todayStr());
 });

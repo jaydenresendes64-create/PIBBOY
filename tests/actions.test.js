@@ -45,7 +45,7 @@ test('random actions: XP, levels, skills and points always add up, and the state
   const ACTIONS = {
     time: () => later(int(1, 30) * 3600e3),
     checkin: () => { ST.setVital(pick(ST.VITAL_KEYS), int(0, 10)); if (rand() < 0.5) ST.setPulse(int(40, 120)); if (rand() < 0.7) ST.logVitals(); },
-    rads: () => ST.stepRads(pick(['N', 'T']), pick([1, 1, -1])),
+    rads: () => ST.stepRads(pick(['N', 'T', 'C']), pick([1, 1, -1])),
     daily: () => ST.completeDaily(pick(s.quests.daily)),
     side: () => s.quests.side.length && ST.completeSide(pick(s.quests.side)),
     main: () => s.quests.mains.length && ST.completeMain(pick(s.quests.mains)),

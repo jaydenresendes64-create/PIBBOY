@@ -63,10 +63,10 @@ test('boot: the logon, then MALIK\'s real status, the rads and the weather', () 
   assert.match(text, /LEVEL\.+ 07 {2}\(450 \/ 3,000 XP\)/);
   assert.match(text, /QUESTS\.+ 2 MAIN · 4 SIDE · DAILY 1\/3 TODAY/);
   assert.match(text, /\n {2}A HIGHER CALLING: DAY 3 \/ 7\n/);
-  assert.match(text, /RADS\.+ 0 {2}\(NO BACKUP YET\)/);                   // a new player: nothing to lose yet
+  assert.match(text, /RADS\.+ NOT SET {2}\(VITALS: SET YOUR USUAL DAY\)\nBACKUP\.+ NONE YET\n/);   // a new player: nothing to lose yet
   assert.match(text, /WEATHER\.+ MONTRÉAL 14°C, RAIN\n>> RAD-STORM INCOMING — SEEK SHELTER/);
   assert.match(text, /WELCOME BACK, MALIK\.$/);
-  assert.doesNotMatch(text, /RADAWAY ADVISED|S\.P\.E\.C\.I\.A\.L\./);
+  assert.doesNotMatch(text, /BACKUP ADVISED|S\.P\.E\.C\.I\.A\.L\./);
 });
 
 test('boot: level-up points, a backup due, and no weather', () => {
@@ -75,7 +75,11 @@ test('boot: level-up points, a backup due, and no weather', () => {
   s.lifetimeXp = 100;                                                     // progress, never backed up
   const text = ST.boot.lines(s, null).join('\n');
   assert.match(text, /S\.P\.E\.C\.I\.A\.L\.+ 2 POINTS TO ASSIGN/);
-  assert.match(text, /RADS\.+ 1000 {2}\(NO BACKUP YET\)\n>> RADAWAY ADVISED: TAP THE RAD METER/);
+  assert.match(text, /BACKUP\.+ NONE YET\n>> BACKUP ADVISED: SETTINGS, EXPORT BACKUP/);
+  s.lastBackup = ST.todayStr();
+  ST.setRadBase({ N: 8, T: 3, C: 2 });                                    // the rad level, once its usual day is set
+  const later = ST.boot.lines(s, null).join('\n');
+  assert.match(later, /RADS\.+ 492 {2}\(HEAVY\)\nBACKUP\.+ TODAY\nWEATHER/);
   assert.match(text, /WEATHER\.+ NO SIGNAL\n\nWELCOME/);
 });
 

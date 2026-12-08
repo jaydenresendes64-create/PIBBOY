@@ -5,7 +5,7 @@ State as of PR #39 and its follow-ups (2026-10-22). Live: https://jaydenresendes
 `TZ=America/Toronto`; the suite also passes in 10 time zones). Random but repeatable tests:
 `tests/fuzz.test.js` (damaged backups), `tests/actions.test.js` (XP and levels always add up).
 `sw.js` VERSION: a hash of the app's
-files, written by `node tools/stamp-sw.js`; `DATA_SCHEMA` (js/state.js): 1.
+files, written by `node tools/stamp-sw.js`; `DATA_SCHEMA` (js/state.js): 2.
 
 ## 1. What it is
 
@@ -146,9 +146,28 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   300 XP a point (not 100), SURVIVAL is a skill (shown read-only on the urge card after a ride-out),
   fold happens on log (no separate "close morning" tap), UI stays in English, and the lock is a
   setting. Tested in `tests/morning.test.js`.
-  The radN / radT counters ("RADS // type N / T", the owner's own private counters, tapped through
-  the day; their meaning stays out of the public code) are on the folded card too (`countsHtml()`),
-  since folding had hidden them behind "Edit check-in" (2026-10-10).
+  The radN / radT / radC counters ("RADS // type N / T / C", the owner's own private counters, tapped
+  through the day; their meaning stays out of the public code) stay in sight whether the check-in is
+  folded or not: on the rad level's card under it since 2026-12-08 (`countsHtml()` in `radCardHtml()`),
+  on the check-in card before (folding had hidden them behind "Edit check-in", 2026-10-10).
+- **Rad level (2026-12-08, the owner's design: the RAD level must follow the body's state, and drain
+  with less dose, sport, food and sleep):** the header's RADS are no longer days without a backup but
+  an estimate worked out from the day's counters. state.js ("the rad level"): `state.rad = {base:{N,T,C},
+  since}` (the usual day, `setRadBase()`), a day's optional `radC`, `zero`, `away` (`stepRads('C')`,
+  `setRadZero()`, `toggleRadAway()`). Nothing else is stored: `radSeries()` works the level out from the
+  taps each time (level = last close × (1 − drain) + dose; `RAD_WEIGHTS` 1/3/10; `RAD_DRAIN` 7% a day,
+  a tenth more per RadAway: sleep, move, food; a day left empty = a usual day, the average of the
+  counted days among the 14 before it, else the base; VITALS' 4:00 day; the latest `RAD_SPAN` 180 days),
+  `radNow()` (whole numbers and the zone: light, loaded 100, heavy 400, critical 700, off the scale
+  1000), `rads()` for the header, `radRecent()`. `DATA_SCHEMA` 2. vitals.js: `radCardHtml()` under the
+  check-in (the level, today's drain and dose, the three counters, "Confirm a zero day", the RadAway
+  chips, the last 14 closes, "How it works", the usual day's form; `app.radForm`, `app.radInfo`) and
+  `showRad()` for the meter's tap (events.js `rads`); type C today or yesterday turns MOVE into an easy
+  WALK, with a warning. render.js `renderRads()` (amber from heavy, red from critical) and
+  `showBackupSaved()`. Sounds: `geiger` on a counter's +, `radaway` on a RadAway ticked; the backup
+  notice plays `ping`. The backup reminder keeps Settings' line, the day's notice and a BACKUP line in
+  the boot. Tested in `tests/radlevel.test.js`. Not built: XP for reaching a lower zone, a link between
+  type C and the chem-free streak.
   Rewards are saved before the screen is drawn (vitals-log, urge-won, trials save-yes), like
   events.js `afterCheck()`: a drawing error can't lose them (ChatGPT audit, 2026-10-10; tested).
   VITALS day 4:00 → 4:00 (2026-10-11, audit recommendation 2): state.js `vitalsDayStr()` (local
@@ -558,8 +577,8 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   step (skill ±), mapSelect; power-on screen; Settings panel (⚙ in the topbar): 3D tilt, Power-on, Sound, Custom sounds, backup/import/reset, credits.
 - Data safety: dual storage, backups with dated file names (share sheet on phones), a "Last backup"
   Settings line + a once-a-day notice when one is due (`lastBackup`, `backupDue()`), cross-tab conflict
-  handling, CSP. RADS meter in the header (`rads()`: 40/day since `lastBackup`, max 1000; tap =
-  export = RadAway). Live ONLINE/OFFLINE topbar (main.js). RobCo boot once a day after power-on
+  handling, CSP. RADS meter in the header: the backup reminder until 2026-12 (40 rads a day since
+  `lastBackup`, tap = export), the rad level since (see "Rad level" above). Live ONLINE/OFFLINE topbar (main.js). RobCo boot once a day after power-on
   (boot.js, `lines()` tested); weather from Open-Meteo for Montréal (weather.js, CSP + credit in Settings).
   MAP scanner (radar.js): 2D canvas over the map, blips = `candidates()` of the offline city list
   not `covered()` by a revealed place; runs only while on + on screen + app visible.
@@ -641,7 +660,7 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
    2026-09-24: +1/day would max skills in months).
 9. **No big reward without a deliberate tap** (audit, 2026-09-25): there is no undo, so a main quest
    never completes from a slider slip or a wallet typo (the Complete button), and a backup export runs
-   one at a time (a double tap on iPhone used to be able to drain the rads with no file saved).
+   one at a time (a double tap on iPhone used to be able to count as a backup with no file saved).
    Holotapes and custom sounds are not in backups nor erased by Reset, and the UI says so.
 10. **Personal content stays out of the public repo**: the code holds generic features; the owner's own
    habits, health notes and quests live only in their data (on the phone, in backups).

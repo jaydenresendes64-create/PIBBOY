@@ -362,7 +362,7 @@
 
   // ---------- export / import / reset ----------
   // The file handed over (not cancelled): today is the last backup, and the
-  // rads drain (the RadAway). One at a time: a second tap while the share
+  // reminder stops. One at a time: a second tap while the share
   // sheet opens is refused by the phone, and must not count as a backup.
   var exporting = false;
   function exportData(){
@@ -371,10 +371,10 @@
     ST.storage.exportFile(app.state).then(function(done){
       exporting = false;
       if (!done) return;
-      var hadRads = ST.rads()>0;
+      var wasDue = ST.backupDue();
       ST.markBackup();
       R.renderBackup();
-      R.showRadAway(hadRads);
+      R.showBackupSaved(wasDue);
       scheduleSave();
     }, function(){ exporting = false; });
   }
@@ -389,6 +389,7 @@
     app.confirmPerk = null;
     app.confirmLapse = false;
     app.streakEdit = false;
+    app.radForm = false;
     app.trialConfirm = null;
     app.trialRemove = null;
     app.trialHide = null;
@@ -821,8 +822,12 @@
       if (amountBox) amountBox.focus();
     },
     'sell-yes': function(btn, id){ confirmSale(id); },
-    // The header's rad meter: a backup (RadAway).
-    'radaway': function(){ exportData(); },
+    // The header's rad meter: the rad level, in VITALS (a tab that never waits).
+    'rads': function(){
+      R.switchTab('vitals');
+      if (ST.vitals) ST.vitals.showRad();
+      if (ST.mascot) ST.mascot.onTab('vitals');
+    },
     'sell-no': function(){
       app.confirmSell = null;
       renderInventory();

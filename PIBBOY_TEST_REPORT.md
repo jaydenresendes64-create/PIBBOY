@@ -4,6 +4,8 @@ Only results actually run are listed. Command: `node --test` (Node's built-in ru
 
 | Date | Scope | Result |
 |------|-------|--------|
+| 2026-12-08 | Full suite with the rad level (10 new tests) | 403 pass, 0 fail (also `TZ=America/Toronto`, `TZ=Asia/Tokyo`) |
+| 2026-12-08 | Chromium at 390 and 320 px: the rad level's card (set, not set), the header's meter and its tap, + on a counter, a RadAway | no page errors, no sideways scroll |
 | 2026-10-23 | Full suite after the books list | 393 pass, 0 fail (also `TZ=America/Toronto`) |
 | 2026-10-23 | Chromium, every screen with a year of data at 390/320 px; the bobblehead shelf at 320/375/390/430 px | names break at hyphens; no page errors |
 | 2026-10-23 | Chromium: a year of data, Export → fresh profile → Import (comparison 90 ms) → reload → Undo | identical data; fresh phone back; no page errors |

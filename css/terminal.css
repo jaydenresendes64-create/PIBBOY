@@ -772,7 +772,7 @@ input[type=range]::-moz-range-thumb{
 @media (prefers-reduced-motion:reduce){
   .vb-track{ transform:translateX(calc(var(--vb-len, 0px) / 2)); }
 }
-/* The XP line, with the rad meter on its right (js/render.js renderBackup). */
+/* The XP line, with the rad meter on its right (js/render.js renderRads). */
 .xp-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:5px; }
 .xp-row .xp-text{ margin-top:0; }
 .rad-meter{
@@ -784,11 +784,8 @@ input[type=range]::-moz-range-thumb{
 .rad-bar{ width:44px; height:6px; border:1px solid var(--line); border-radius:1px; overflow:hidden; background:var(--panel); }
 .rad-fill{ display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--amber-dim),var(--danger));
   transform:scaleX(0); transform-origin:0 50%; transition:transform 1.4s ease-out; }   /* scaled, not resized: the GPU fills it */
-.rad-meter.due{ color:var(--amber); }
-.rad-meter.due .rad-icon{ animation:radBlink 1.6s steps(2) infinite; }
+.rad-meter.heavy{ color:var(--amber); }
 .rad-meter.critical{ color:var(--danger); }
-@keyframes radBlink{ 50%{ opacity:0.3; } }
-@media (prefers-reduced-motion:reduce){ .rad-meter.due .rad-icon{ animation:none; } }
 /* No signal: the topbar says OFFLINE, its dot still and red. */
 .net-status.offline .status-dot{ background:var(--danger); animation:none; }
 
@@ -1441,7 +1438,7 @@ input[type=range]::-moz-range-thumb{
 .import-line{ display:block; }
 
 /* ---------- settings (index.html #settings, js/events.js) ----------
-   Over the app, under the toasts (so a backup's RadAway shows) and under
+   Over the app, under the toasts (so a backup's banner shows) and under
    Custom sounds, the RobCo boot and the power-on screen. */
 body.modal-open{ overflow:hidden; }
 .settings-btn{ position:relative; padding:2px; font-size:1.05rem; line-height:1; color:var(--text-dim); }
@@ -1692,9 +1689,42 @@ canvas.item-model{
 .streak-soon{ color:var(--amber); }
 .checkin-done{ border:1px solid var(--amber-dim); border-radius:3px; background:var(--panel-alt); padding:12px; margin-bottom:14px; }
 .checkin-line{ font-size:0.76rem; letter-spacing:0.06em; color:var(--phosphor); }
-/* The day's two counters stay on the folded card: a tap on + any time. */
 .checkin-done .checkin-line{ margin-bottom:8px; }
 .vital-fine.count-hint{ margin:4px 0 0; }
+/* The rad level's card under the check-in (js/vitals.js radCardHtml): the header's meter in full,
+   with the day's three counters (a tap on + any time). Bars are scaled, not resized. */
+.radl-card{ border:1px solid var(--amber-dim); border-radius:3px; background:var(--panel-alt); padding:12px; margin:14px 0; }
+.radl-main{ display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.radl-num{ font-family:'VT323',ui-monospace,monospace; font-size:3rem; line-height:1; color:var(--amber); text-shadow:0 0 10px rgba(255,154,46,0.35); font-variant-numeric:tabular-nums; }
+.radl-zone{ border:1px solid var(--phosphor); border-radius:3px; padding:3px 8px; font-size:0.72rem; letter-spacing:0.1em; color:var(--phosphor); }
+.radl-zone.z3{ border-color:var(--amber); color:var(--amber); }
+.radl-zone.z4, .radl-zone.z5{ border-color:var(--danger); color:var(--danger); }
+.radl-bar{ position:relative; height:14px; margin-top:8px; border:1px solid var(--line); border-radius:2px; overflow:hidden; background:var(--panel); }
+.radl-fill{ display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--amber-dim),var(--amber)); transform:scaleX(0); transform-origin:0 50%; }
+.radl-fill.z4, .radl-fill.z5{ background:linear-gradient(90deg,var(--amber-dim),var(--danger)); }
+.radl-tick{ position:absolute; top:0; bottom:0; width:1px; background:var(--line); }
+.radl-flow{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
+.radl-flow span{ border:1px solid var(--line); border-radius:3px; padding:8px 4px; text-align:center; font-size:0.66rem; line-height:1.3; color:var(--text-dim); }
+.radl-flow b{ display:block; margin-bottom:3px; font-family:'VT323',ui-monospace,monospace; font-size:1.4rem; font-weight:400; line-height:1; color:var(--amber); }
+.radl-net{ margin:8px 0 0; font-size:0.8rem; color:var(--phosphor); }
+.radl-net.up{ color:var(--danger); }
+.vital-sub.radl-note{ margin:6px 0 0; color:var(--amber); }
+.vital-sub.radl-title{ margin:12px 0 6px; color:var(--phosphor); }
+.radl-net + .count-row, .radl-note + .count-row{ margin-top:10px; }
+.radl-away{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.radl-chip{ min-height:48px; border:1px solid var(--line); border-radius:3px; background:var(--bg); color:var(--phosphor); padding:8px 4px; font-size:0.76rem; letter-spacing:0.04em; line-height:1.3; }
+.radl-chip .btn-sub{ display:block; margin-top:2px; font-size:0.62rem; letter-spacing:0; color:var(--text-dim); }
+.radl-chip[aria-pressed="true"]{ border-color:var(--amber); background:var(--amber); color:var(--bg); }
+.radl-chip[aria-pressed="true"] .btn-sub{ color:var(--bg); }
+.vital-fine.radl-warn{ margin:8px 0 0; color:var(--danger); }
+.radl-hist{ display:flex; align-items:flex-end; gap:3px; height:36px; }
+.radl-hist i{ flex:1; height:100%; border-radius:1px; background:var(--amber-dim); transform-origin:50% 100%; }
+.radl-hist i.est{ border:1px dashed var(--amber-dim); background:none; }
+.radl-hist i.last{ background:var(--amber); }
+.radl-hist i.est.last{ border-color:var(--amber); background:none; }
+.radl-info{ margin-top:10px; padding-top:8px; border-top:1px solid var(--line); font-size:0.72rem; line-height:1.5; color:var(--text-dim); }
+.radl-info p{ margin:0 0 6px; }
+.radl-sel{ min-width:84px; min-height:40px; border:1px solid var(--line); border-radius:3px; background:var(--bg); color:var(--phosphor); padding:6px 8px; }
 .field-report{ font-size:0.84rem; line-height:1.5; margin:8px 0 0; }
 .field-tag{ color:var(--amber); letter-spacing:0.08em; }
 /* What the check-in and the urge decoder have to say (js/insight.js): short

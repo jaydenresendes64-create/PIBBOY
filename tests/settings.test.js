@@ -31,7 +31,7 @@ test('what a backup and a reset leave out is said where it matters', () => {
   const events = fs.readFileSync(path.join(ROOT, 'js/events.js'), 'utf8');
   const holotapes = fs.readFileSync(path.join(ROOT, 'js/holotapes.js'), 'utf8');
   assert.match(events, /Erase all progress\? Holotapes and custom sounds stay on this device\./);
-  assert.match(holotapes, /Kept on this device only, not in backups \(RadAway\)/);
+  assert.match(holotapes, /Kept on this device only, not in backups\. A tape/);
 });
 
 test('each switch shows its label and [ ON ] / [ OFF ] from aria-pressed', () => {

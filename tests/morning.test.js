@@ -110,11 +110,12 @@ test('logged: the check-in folds into one line, a field report from the state an
   assert.doesNotMatch(vitals(calm), /NEXT:/);
 });
 
-test('the day\'s two counters stay on the folded check-in: a tap on + any time of the day, still logged', () => {
+test('the day\'s three counters stay in sight under the folded check-in (the rad level\'s card): a tap on + any time of the day, still logged', () => {
   const a = app(ST => { ST.logVitals(); ST.stepRads('N', 1); ST.stepRads('N', 1); ST.stepRads('T', 1); });
   const html = vitals(a);
   assert.match(html, /CHECK-IN · DONE ✓[\s\S]*?<span>RADS \/\/ type N<\/span>[\s\S]*?<span class="count-num">2<\/span><button class="step-btn" data-vital="rad" data-key="N" data-dir="1"/);
   assert.match(html, /<span>RADS \/\/ type T<\/span>[\s\S]*?<span class="count-num">1<\/span>/);
+  assert.match(html, /<span>RADS \/\/ type C<\/span>[\s\S]*?<span class="count-num">0<\/span>/);
   assert.match(html, /Tap \+ each time, any time of the day\. It saves on its own\./);
   assert.doesNotMatch(html, /class="vital-range"/);               // still folded
   a.setNow('2026-10-10T22:30:00');                               // the evening: one more

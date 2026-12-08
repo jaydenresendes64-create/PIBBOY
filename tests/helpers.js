@@ -260,9 +260,12 @@ function usedPhone() {
   const own = ST.addStreak('Focus', '2026-10-05');
   ST.addTrial('Wall sit', 'hold', 'END');
   ST.addCope('Music');
+  ST.setRadBase({ N: 6, T: 2, C: 1 });
   for (let d = 8; d <= 21; d++) {
     day(d, 8);
     ST.setVital('sleep', d % 10); ST.setVital('craving', (d * 3) % 11); ST.setPulse(55 + d % 7); ST.stepRads('N', 1);
+    if (d % 4 === 0) ST.stepRads('C', 1);
+    if (d % 2) ST.toggleRadAway(ST.RAD_AWAYS[d % 3]);
     if (d % 3) ST.logVitals();
     ST.completeDaily(s.quests.daily[d % 3]);
     if (d % 2) {

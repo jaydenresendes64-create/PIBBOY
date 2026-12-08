@@ -79,7 +79,7 @@
   }
 
   // Everything lives on this phone: when a backup is due (ST.backupDue), a
-  // notice says so, at most once a day. Settings and the rad meter always show it.
+  // notice says so, at most once a day. Settings always shows it.
   var REMINDED_KEY = 'status_terminal_backup_reminded';
   function remindBackup(){
     if (!ST.backupDue()) return;
@@ -90,9 +90,9 @@
     }catch(e){ return; }
     var d = ST.backupDays();
     afterBoot(function(){
-      if (ST.sfx) ST.sfx.play('geiger');
-      ST.render.showNotice('☢ '+ST.rads()+' RADS — '+(d===null ? 'no backup yet' : 'last backup '+d+' days ago')+
-        '. Tap the rad meter for RadAway');
+      if (ST.sfx) ST.sfx.play('ping');
+      ST.render.showNotice('BACKUP DUE — '+(d===null ? 'no backup yet' : 'last backup '+d+' days ago')+
+        '. Settings: Export backup');
     });
   }
 

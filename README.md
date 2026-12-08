@@ -17,7 +17,7 @@ the latest first. Removing a book from the list keeps what it gave.
 **VITALS** (its own tab, from your in-Claude version): the day's **check-in**: energy, mood, hunger,
 tension, sleep and craving from 0 to 10 (each slider says what its 0 and 10 mean: energy drained → full,
 mood very low → great, hunger not hungry → starving, tension relaxed → very tense, sleep is last night,
-awful → great, craving none → overwhelming), the resting pulse, and two counters (RADS // type N and T).
+awful → great, craving none → overwhelming) and the resting pulse.
 **Log check-in** gives **+15 XP** once a day and trains Intelligence; what you change after it is
 kept. At the bottom, the last 7 entries with their averages. The **urge decoder**: name the real
 need (hungry, angry, lonely, tired, or none of these), read what to do first, and leave the room for a
@@ -68,8 +68,8 @@ how regularly you checked in, urges ridden out this week against last), **PRIORI
 on such a day and with enough check-ins on both sides, said as a link, never as a cause). The wording
 changes from day to day; the numbers don't. Then the **FIELD REPORT** ("INT 5 · TRAIN 30/300.
 2 dailies left. 1 trial due. Chem-free day 11 (4 to 14).") and the **NEXT** step: a trial that's due
-(**Go** opens it), else the daily quest left the longest (**Go** opens QUESTS). The two counters
-(RADS // type N and T) stay on the folded card: a tap on **+** each time, any time of the day; the
+(**Go** opens it), else the daily quest left the longest (**Go** opens QUESTS). Under the check-in, folded
+or not, the **Rad level** card (see RADS under "Your data") keeps the day's three counters (RADS // type N, T and C): a tap on **+** each time, any time of the day; the
 "Last 7 entries" table gives their average. **Edit check-in** opens it again. **Check-in first**: until the day's check-in is logged, QUESTS, ITEMS, MAP and LOG wait
 (their keys are dimmed; a tap says "Check-in first"); STATUS, VITALS and the urge decoder stay open.
 Turn it off in Settings → Morning.
@@ -152,7 +152,7 @@ Merchant (an item sold: scales), Errand Runner (10 side quests: a running boot),
 (30 daily quests: an alarm clock), Explorer (10 cities: a compass), Globetrotter (places in 5
 countries: a globe), Bookworm (5 books read: a stack of books, the top one open), Scribe (25 journal
 entries: a quill and inkwell), Specialist (a skill at 50: a bullseye), S.P.E.C.I.A.L.ist (a stat at
-10: the atom), Perk Collector (3 perks: perk cards), Rad-Free (a backup made: RadAway), Archivist (5
+10: the atom), Perk Collector (3 perks: perk cards), Rad-Free (a backup made), Archivist (5
 holotapes: a tape). Each is drawn in detail (bolts, a beaded rim, engraved graduations, a glint of
 light, a faint amber volume) on a collector's stand with its plate and rivets; the ones not found yet
 are dim outlines. Tap one to see what it is and when it was found; the ones still hidden say
@@ -293,8 +293,8 @@ in the app to bring it over.
 
 The **⚙** in the topbar (beside the date) opens Settings, over the app: **Display** (3D tilt, the
 power-on screen and its RobCo boot), **Morning** (Check-in first: the tabs that wait for the day's
-check-in, on this device), **Sound** (sound on/off, Custom sounds), **Data** (Export backup
-= RadAway, with the last backup's date; Import backup (before anything is replaced, it shows the backup
+check-in, on this device), **Sound** (sound on/off, Custom sounds), **Data** (Export backup,
+with the last backup's date; Import backup (before anything is replaced, it shows the backup
 next to this phone: level, XP, check-ins, urges, when each was last used, and warns when the backup is
 older or would lose XP, check-ins, urges, journal entries or places); **Add from the old terminal**: from a backup of
 your in-Claude version, it adds only its VITALS check-ins, chem-free streak, urges, training and the
@@ -539,11 +539,19 @@ app is used: a red ✗ next to a commit means a test failed. To try another time
 - **Backups on iPhone:** Export backup opens the share sheet (Save to Files, iCloud Drive, AirDrop...),
   since a Home Screen app can't download a file; on a computer it downloads. Settings show the
   last one ("Last backup: 3 days ago", marked ▲ when it's been 14 days or more, or never with
-  progress to lose), and a notice says so once a day while one is due, with a Geiger crackle.
+  progress to lose), and a notice says so once a day while one is due, with a blip.
   Everything lives on the phone: a backup file is the only other copy.
-- **RADS** (beside the XP, in the header): the same reminder, the Fallout way. Rads build up 40 a day
-  since the last backup (560 at 14 days, 1000 at most; 1000 when never backed up with progress to
-  lose). Tap the meter for a **RadAway**: it makes the backup, and the rads drain back to 0.
+- **RADS** (beside the XP, in the header): the **rad level**, an estimate of what the day's counters
+  add up to. A game number, not a medical measure. Set your usual day once in VITALS (a count for each
+  counter): the level starts where that day settles. Each day (from 4:00) the level is the last close,
+  minus the drain, plus the dose: a tap on type N adds 1, on type T 3, on type C 10; 7% of the level
+  drains a day, a tenth more for each **RadAway** ticked that day (SLEEP 7 h or more, MOVE 30 min,
+  FOOD 2 real meals). A RadAway speeds the drain and never cancels a dose. A day left empty counts as
+  a usual day (nothing drains by not logging); **Confirm a zero day** says a day really had none.
+  Zones: loaded from 100, heavy from 400, critical from 700, off the scale from 1000. Tap the meter to
+  open its card in VITALS: the level, today's drain and dose, the counters, the RadAways and the last
+  14 closes. (Until December 2026 the meter counted the days without a backup; that reminder is
+  Settings' line, the day's notice and the boot's BACKUP line.)
 - The topbar's **ONLINE** is real: it says OFFLINE (red dot) with no signal. Everything still works
   offline except loading new map tiles, tracing a route and the weather.
 - The MAP tab's places (cities, regions, pins, and which ones already gave XP) are part of the same

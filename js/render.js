@@ -48,7 +48,8 @@
     el('hdr-xp-fill').style.transform = 'scaleX('+(pct/100)+')';
     el('hdr-xp-top').style.transform = 'scaleX('+(pct/100)+')';      // the same fill, on the gauge's top
     el('hdr-xp-text').textContent = commas(state.xp)+' / '+commas(state.xpToNext)+' XP';
-    renderBackup();             // the rad meter beside it (first XP without a backup: rads)
+    renderBackup();
+    renderRads();               // the rad meter beside it
     syncWalker();
   }
 
@@ -961,19 +962,23 @@
     var age = d===null ? 'No backup yet' : 'Last backup: '+(d<=0 ? 'today' : d===1 ? 'yesterday' : d+' days ago');
     var e = el('backup-age');
     if (e){ e.textContent = age; e.classList.toggle('due', due); }
-    // The rad meter in the header: the same, in rads.
-    var meter = el('rad-meter'), rads = ST.rads();
-    if (!meter) return;
-    el('rad-text').textContent = rads+' RADS';
-    el('rad-fill').style.transform = 'scaleX('+(rads/ST.RADS_MAX)+')';
-    meter.classList.toggle('due', due);
-    meter.classList.toggle('critical', rads>=ST.RADS_MAX);
-    meter.setAttribute('aria-label', rads+' rads. '+age+'. Tap for RadAway: back up your data');
   }
-  // A backup made: the RadAway (the rads drain), or just saved when there
-  // were none.
-  function showRadAway(hadRads){
-    if (hadRads){ sound('radaway'); toast('levelup-banner quest-banner', 'RADAWAY ADMINISTERED — backup saved', 3200); }
+  // The rad meter in the header: the rad level (js/state.js radNow), amber
+  // from heavy, red from critical. A tap opens it in VITALS (events.js).
+  function renderRads(){
+    var meter = el('rad-meter'), now = ST.radNow();
+    if (!meter) return;
+    var rads = now ? now.level : 0, z = now ? now.zone.z : 0;
+    el('rad-text').textContent = now ? rads+' RADS' : 'SET RADS';
+    el('rad-fill').style.transform = 'scaleX('+clamp(rads/ST.RADS_MAX, 0, 1)+')';
+    meter.classList.toggle('heavy', z===3);
+    meter.classList.toggle('critical', z>=4);
+    meter.setAttribute('aria-label', now ? rads+' rads, '+now.zone.name.toLowerCase()+'. Open the rad level in VITALS'
+      : 'Rad level not set. Open VITALS to set your usual day');
+  }
+  // A backup made: said loud when one was due, else just saved.
+  function showBackupSaved(wasDue){
+    if (wasDue){ sound('complete'); toast('levelup-banner quest-banner', 'BACKUP SAVED — your data is safe', 3200); }
     else showNotice('Backup saved');
   }
 
@@ -1164,7 +1169,8 @@
     refreshIfNewDay: refreshIfNewDay,
     updateAiIndicator: updateAiIndicator,
     renderBackup: renderBackup,
-    showRadAway: showRadAway,
+    renderRads: renderRads,
+    showBackupSaved: showBackupSaved,
     renderAll: renderAll,
     showXpToast: showXpToast,
     showLevelUp: showLevelUp,
