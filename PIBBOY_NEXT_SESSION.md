@@ -12,13 +12,12 @@
   Settings → About, random tests, CI on Montréal's clock).
 - **The NEXT step** (the daily left longest first with **Done ✓**, no trial on a low day, "ready"):
   merged by the owner (PR #46). HANDOFF §3 (the morning path).
-- **Repairs and quests done several times a day, 2026-12-09** (branch
-  `claude/laughing-dijkstra-14x4dd`, restarted from main after PR #46; its PR waits for the owner,
-  never merge it yourself): a tap in QUESTS during a check waits its turn; the LOG box and a waiting
+- **Repairs and quests done several times a day, 2026-12-09:** merged by the owner (PR #47, live
+  through GitHub Pages; not yet seen on the iPhone): a tap in QUESTS during a check waits its turn; the LOG box and a waiting
   proposal survive iOS closing the app; VITALS' BACKUP line with a one-tap **Back up**; "New run
   today · best N days" after a missed day; a day-streak quest can ask for N taps a day (lights and
   "3/5 today", −1, and between midnight and 4:00 "Last night / Today" so a late tap keeps the run).
-  The owner will add their own quest with it once it's merged. HANDOFF §3 (QUESTS).
+  The owner adds their own quest with it (QUESTS → + New main quest). HANDOFF §3 (QUESTS).
 - Next, from the 2026-12-08 audit (the owner decides one at a time; ask before building): the urge
   decoder one tap from opening, an alarm at zero with the phone locked (a Shortcut), a welcome back
   after days away, quest steps, a shorter VITALS. (A missed day still starts a new run: only its
