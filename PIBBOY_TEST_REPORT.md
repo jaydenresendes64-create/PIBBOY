@@ -4,6 +4,8 @@ Only results actually run are listed. Command: `node --test` (Node's built-in ru
 
 | Date | Scope | Result |
 |------|-------|--------|
+| 2026-12-09 | Full suite after the NEXT step change | 414 pass, 0 fail (also `TZ=America/Toronto`) |
+| 2026-12-09 | Chromium phone mode: low day, Done ✓, usual day with a ready trial, Go | as intended, no page errors |
 | 2026-12-08 | Full suite with max HP (9 new tests) | 412 pass, 0 fail (also `TZ=America/Toronto`, `TZ=Asia/Tokyo`) |
 | 2026-12-08 | Chromium at 390 and 320 px: max HP's card (asking, the years' form, the bar), the form filled and saved by taps, then the page reloaded | saved and reloaded data identical, no script errors, no sideways scroll |
 | 2026-12-08 | Full suite with the rad level (10 new tests) | 403 pass, 0 fail (also `TZ=America/Toronto`, `TZ=Asia/Tokyo`) |

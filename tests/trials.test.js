@@ -161,7 +161,8 @@ function screen(setup) {
 
 test('TRIALS: the sub-tabs, a card per trial, the record and the next goal, the panel and its question', () => {
   const empty = screen(() => {});
-  assert.match(empty, /data-key="trials" aria-pressed="true">TRIALS<span class="sub-count">5 due<\/span>/);
+  assert.match(empty, /data-key="trials" aria-pressed="true">TRIALS<span class="sub-count">5 ready<\/span>/);
+  assert.equal((empty.match(/<span class="trial-due">READY<\/span>/g) || []).length, 5);
   assert.equal((empty.match(/class="trial-card"/g) || []).length, 5);
   assert.match(empty, /Not tried yet: your first result is your record\./);
   assert.match(empty, /data-trial="add-open"/);

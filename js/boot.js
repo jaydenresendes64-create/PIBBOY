@@ -58,7 +58,7 @@
     }
     if (ST.trialsDue){
       var due = ST.trialsDue();
-      out.push(dots('TRIALS', 14)+(due ? due+' DUE THIS WEEK' : 'ALL DONE THIS WEEK'));
+      out.push(dots('TRIALS', 14)+(due ? due+' READY THIS WEEK' : 'ALL DONE THIS WEEK'));
     }
     // The last 7 days, once something happened in them.
     if (ST.weekSummary){

@@ -5,23 +5,23 @@
   header's RADS follow the day's counters now, not the backups (HANDOFF §3 "Rad level"). Merged
   (PR #44) at the owner's word, and seen by him on his iPhone.
 - **Max HP** (2026-12-08, same session): the rad level's long memory, from the years the owner enters
-  (HANDOFF §3 "Max HP"). It waits for the owner's word to merge its PR; never merge it on your own.
-  Not tried on a real iPhone.
-- PRs #39 to #42 were merged by the owner and are live: the urge decoder record, places quests,
-  instant open, the data-format guard, Undo last replace and the design recheck.
-- **PR #43 is open** (branch `claude/laughing-dijkstra-14x4dd`), waiting for the owner to merge;
-  never merge it yourself. In it:
-  - iPhone: 16 px fields (no zoom), no double-tap zoom, the right keyboard and return key per
-    field, the pressed look (passive touchstart), amber sliders with a 26 px knob, amber example
-    text, "How strong" on one line, a theme-color and manifest id;
-  - the error log and the version (and a newer one waiting) in Settings → About; a lint pass;
-  - a year of use: MAP lists, books and the journal show "10/30 more", a skill's detail groups the same
-    source, STATUS and VITALS redraw faster;
-  - data safety: damaged backups show no "[object Object]"; random tests (fuzz, actions);
-  - CI runs the tests a second time on Montréal's clock (`TZ=America/Toronto`).
-- `node --test`: 412 pass, 0 fail (UTC, Toronto, Tokyo; the 393 before the rad level passed in 10 time zones). Random but repeatable tests:
+  (HANDOFF §3 "Max HP"). Merged (PR #45). Not tried on a real iPhone.
+- PRs #39 to #43 were merged by the owner and are live: the urge decoder record, places quests,
+  instant open, the data-format guard, Undo last replace, the design recheck, and the iPhone polish
+  of PR #43 (16 px fields, keyboards, amber sliders, "more" buttons on long lists, the version in
+  Settings → About, random tests, CI on Montréal's clock).
+- **The NEXT step, the owner's choices of 2026-12-09** (branch `claude/laughing-dijkstra-14x4dd`,
+  restarted from main after PR #43; its PR waits for the owner, never merge it yourself): the daily
+  left longest first with **Done ✓** (ticked like in QUESTS), a trial only once every daily is done
+  and never on a low day (sleep, energy or mood at 3 or less: "Low battery day: one daily is
+  enough"), trials "ready" instead of "due". HANDOFF §3 (the morning path).
+- Next, from the same audit (the owner decides one at a time; ask before building): the urge
+  decoder one tap from opening, an alarm at zero with the phone locked (a Shortcut), a welcome back
+  after days away, a one-tap backup when it's due, never losing taps or a half-typed journal entry,
+  streak quests that forgive a missed day, quest steps, a shorter VITALS.
+- `node --test`: 414 pass, 0 fail (UTC and Toronto; the 393 before the rad level passed in 10 time zones). Random but repeatable tests:
   `tests/fuzz.test.js` (a backup damaged 400 ways), `tests/actions.test.js` (1,200 actions, the
-  numbers add up). Expect 412: a lower total means a test file was lost (it happened once).
+  numbers add up). Expect 414: a lower total means a test file was lost (it happened once).
 - Checked, nothing to fix: landscape, accessible names, focus rings, a long session (no leak), a
   year's backup (575 KB, under the 5 MB import limit), date formatting at opening.
 - `sw.js` VERSION is a hash of the app files: after any app file change run `node tools/stamp-sw.js`

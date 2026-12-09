@@ -67,8 +67,10 @@ how regularly you checked in, urges ridden out this week against last), **PRIORI
 **PATTERN** (a link in your history, like "craving ran higher on days with sleep at 4 or less", only
 on such a day and with enough check-ins on both sides, said as a link, never as a cause). The wording
 changes from day to day; the numbers don't. Then the **FIELD REPORT** ("INT 5 · TRAIN 30/300.
-2 dailies left. 1 trial due. Chem-free day 11 (4 to 14).") and the **NEXT** step: a trial that's due
-(**Go** opens it), else the daily quest left the longest (**Go** opens QUESTS). Under the check-in, folded
+2 dailies left. 1 trial ready. Chem-free day 11 (4 to 14).") and the **NEXT** step: the daily quest
+left the longest first, with **Done ✓** to tick it right there; once every daily is done, a trial
+that's ready (**Go** opens it). On a **low day** (sleep, energy or mood at 3 or less) no trial is
+offered and the report just says "Low battery day: one daily is enough. The rest can wait." Under the check-in, folded
 or not, the **Rad level** card (see RADS under "Your data") keeps the day's three counters (RADS // type N, T and C): a tap on **+** each time, any time of the day; the
 "Last 7 entries" table gives their average. **Edit check-in** opens it again. **Check-in first**: until the day's check-in is logged, QUESTS, ITEMS, MAP and LOG wait
 (their keys are dimmed; a tap says "Check-in first"); STATUS, VITALS and the urge decoder stay open.

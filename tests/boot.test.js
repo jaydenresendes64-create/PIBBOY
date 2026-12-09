@@ -91,6 +91,7 @@ test('boot: the chem-free streak\'s day and today\'s VITALS check-in', () => {
   let text = ST.boot.lines(s, null).join('\n');
   assert.doesNotMatch(text, /CHEM-FREE/);                                  // no run started: no line
   assert.match(text, /VITALS\.+ CHECK-IN DUE\n/);
+  assert.match(text, /TRIALS\.+ 5 READY THIS WEEK/);                        // "ready", not "due" (2026-12-09)
   ST.setCleanStart('2026-09-24');
   ST.logVitals();
   text = ST.boot.lines(s, null).join('\n');

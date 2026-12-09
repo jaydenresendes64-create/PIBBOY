@@ -87,14 +87,16 @@ test('logged: the check-in folds into one line, a field report from the state an
     ST.setVital('sleep', 2); ST.setVital('craving', 6);
     ST.logVitals();
   });
-  // Where the day stands (the levels themselves are read in STATUS, js/insight.js).
+  // Where the day stands (the levels themselves are read in STATUS, js/insight.js). Sleep 2 is a
+  // low day: one daily is enough, nothing else is counted.
   const report = a.ST.vitals.fieldReport();
-  assert.equal(report, 'INT 5 · TRAIN 15/300. 2 dailies left. 5 trials due. Chem-free day 11 (4 to 14).');
+  assert.equal(report, 'Low battery day: a daily done, that\u2019s enough. The rest can wait.');
   const html = vitals(a);
   assert.match(html, /CHECK-IN · DONE ✓ · energy 5 · sleep 2 · craving 6/);
   assert.match(html, /STATUS \/\/<\/span> Sleep 2, [^.<]+\. Craving 6, [^.<]+\.<\/p>/);
-  assert.match(html, /PRIORITY \/\/<\/span> Sleep, at 2[\s\S]*?ACTION \/\/<\/span> [^<]+<\/p>[\s\S]*?FIELD REPORT \/\/<\/span> INT 5/);
-  assert.match(html, /NEXT: Push-ups <span class="next-kind">trial due<\/span><\/span><button class="vital-btn hot" data-vital="go" data-key="trial" data-id="pushups">Go<\/button>/);
+  assert.match(html, /PRIORITY \/\/<\/span> Sleep, at 2[\s\S]*?ACTION \/\/<\/span> [^<]+<\/p>[\s\S]*?FIELD REPORT \/\/<\/span> Low battery day/);
+  assert.match(html, /NEXT: Learn or study something <span class="next-kind">daily<\/span><\/span><button class="vital-btn hot" data-vital="next-done" data-id="d2" aria-label="Done: Learn or study something">Done ✓<\/button>/);
+  assert.doesNotMatch(html, /trial ready|data-vital="go"/);       // no trial on a low day
   assert.doesNotMatch(html, /class="vital-range"/);              // folded
   a.ST.app.vitalsEdit = true;                                    // Edit check-in: the sliders again
   assert.match(vitals(a), /class="vital-range"[\s\S]*data-vital="checkin-fold">Done ✓/);
@@ -108,6 +110,26 @@ test('logged: the check-in folds into one line, a field report from the state an
   assert.equal(calm.ST.vitals.fieldReport(), 'INT 5 · TRAIN 15/300. Dailies done.');
   assert.equal(calm.ST.vitals.nextStep(), null);
   assert.doesNotMatch(vitals(calm), /NEXT:/);
+});
+
+test('the field report on a usual day counts what is left; on a low day (sleep, energy or mood at 3 or under) one daily is enough', () => {
+  const usual = app((ST, s) => {
+    ST.setCleanStart('2026-9-30');
+    s.quests.daily[0].lastDate = '2026-10-10';
+    ST.setVital('sleep', 4); ST.setVital('energy', 4); ST.setVital('mood', 4); ST.setVital('tension', 9);
+    ST.logVitals();
+  });
+  assert.equal(usual.ST.vitals.lowDay(), false, '4 is not low; a high tension is not a low battery');
+  assert.equal(usual.ST.vitals.fieldReport(), 'INT 5 · TRAIN 15/300. 2 dailies left. 5 trials ready. Chem-free day 11 (4 to 14).');
+  ['sleep', 'energy', 'mood'].forEach(k => {
+    const low = app(ST => { ST.setVital(k, 3); ST.logVitals(); });
+    assert.equal(low.ST.vitals.lowDay(), true, k + ' 3');
+    assert.equal(low.ST.vitals.fieldReport(), 'Low battery day: one daily is enough. The rest can wait.', k);
+  });
+  const notLogged = app(ST => { ST.setVital('sleep', 1); });     // moved, not logged: not a check-in yet
+  assert.equal(notLogged.ST.vitals.lowDay(), false);
+  const noDailies = app((ST, s) => { s.quests.daily = []; ST.setVital('mood', 2); ST.logVitals(); });
+  assert.equal(noDailies.ST.vitals.fieldReport(), 'Low battery day: take it easy. The rest can wait.');
 });
 
 test('the day\'s three counters stay in sight under the folded check-in (the rad level\'s card): a tap on + any time of the day, still logged', () => {
@@ -127,18 +149,57 @@ test('the day\'s three counters stay in sight under the folded check-in (the rad
   assert.deepEqual([a.ST.vitalsToday(false).radN, a.ST.vitalsToday(false).radT], [0, 1]);
 });
 
-test('the next step: a trial due, else the daily quest left longest', () => {
+test('the next step: the daily quest left longest first, even with trials ready; then a ready trial, never on a low day', () => {
   const a = app((ST, s) => {
-    ST.TRIALS.forEach(t => ST.logTrial(t.id, 10));               // no trial due
     s.quests.daily[0].lastDate = '2026-10-9';
     s.quests.daily[1].lastDate = '2026-10-2';                    // left longest
     s.quests.daily[2].lastDate = '2026-10-10';                   // done today
+    ST.logVitals();                                              // levels at 5: a usual day
   });
+  assert.equal(a.ST.trialsDue(), 5, 'five trials ready');
   assert.deepEqual(a.plain(a.ST.vitals.nextStep()), { kind: 'daily', id: 'd2', name: 'Learn or study something' });
   a.ST.app.state.quests.daily[0].lastDate = null;                // never done: first
   assert.equal(a.ST.vitals.nextStep().id, 'd1');
-  a.setNow('2026-10-18T08:00:00');                               // a week on: the trials are due again
+  a.ST.app.state.quests.daily.forEach(d => { d.lastDate = '2026-10-10'; });   // every daily done: a trial
   assert.deepEqual(a.plain(a.ST.vitals.nextStep()), { kind: 'trial', id: 'pushups', name: 'Push-ups' });
+  assert.match(vitals(a), /NEXT: Push-ups <span class="next-kind">trial ready<\/span><\/span><button class="vital-btn hot" data-vital="go" data-key="trial" data-id="pushups">Go<\/button>/);
+  a.ST.setVital('energy', 3);                                    // the same day, energy now 3: a low day
+  assert.equal(a.ST.vitals.nextStep(), null);
+  assert.doesNotMatch(vitals(a), /NEXT:/);
+  a.ST.TRIALS.forEach(t => a.ST.logTrial(t.id, 10));
+  a.ST.setVital('energy', 5);
+  assert.equal(a.ST.vitals.nextStep(), null, 'nothing ready');
+});
+
+test('"Done ✓" on the NEXT line ticks the daily like its ○ in QUESTS (its reward through award(), saved), then NEXT moves on', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const a = loadApp({ files: FILES.vitals.concat(['js/events.js']) });
+  a.setNow('2026-10-10T08:00:00');
+  const ST = a.ST, clicks = [];
+  ST.app.state = ST.defaultState();
+  a.context.document.body.addEventListener = (type, fn) => { if (type === 'click') clicks.push(fn); };
+  ST.events.setup();
+  ST.vitals.init();
+  let saves = 0;
+  ST.storage.saveNow = () => { saves++; return Promise.resolve('ok'); };
+  ST.render.showXpToast = () => {};
+  ST.logVitals();
+  const s = ST.app.state, xp0 = s.lifetimeXp, history0 = s.history.length;
+  const tap = (vital, id) => clicks.forEach(fn => fn({ target: { closest: sel => (sel === '[data-vital]'
+    ? { disabled: false, getAttribute: k => ({ 'data-vital': vital, 'data-id': id })[k] || null, closest: () => null, innerHTML: '', classList: { add() {} } } : null) } }));
+  assert.match(vitals(a), /NEXT: Move your body [\s\S]*?data-vital="next-done" data-id="d1"/);
+  tap('next-done', 'd1');
+  assert.equal(ST.dailyDoneToday(s.quests.daily[0]), true);
+  assert.equal(s.history.length, history0 + 1);
+  assert.equal(s.history[s.history.length - 1].type, 'DAILY_DONE');
+  assert.equal(s.lifetimeXp - xp0, s.history[s.history.length - 1].xp);   // the XP is the history's (award())
+  assert.equal(saves >= 1, true, 'saved at once');
+  t.mock.timers.tick(2000);                                      // the check's animation, then VITALS again
+  assert.match(a.elements['tab-vitals'].innerHTML, /NEXT: Learn or study something [\s\S]*?data-vital="next-done" data-id="d2"/);
+  const again = s.history.length;
+  tap('next-done', 'd1');                                        // a second tap on the same daily: nothing
+  assert.equal(s.history.length, again);
+  ST.vitals.stop(); ST.trials.stop();
 });
 
 test('check-in first: QUESTS, ITEMS, MAP and LOG wait for the day\'s check-in; STATUS and VITALS never; a setting turns it off', () => {
