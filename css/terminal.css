@@ -1779,6 +1779,10 @@ canvas.item-model{
 .next-text{ min-width:0; overflow-wrap:anywhere; }
 .next-kind{ font-size:0.68rem; color:var(--text-dim); letter-spacing:0.06em; }
 .next-step .vital-btn{ flex:none; white-space:nowrap; }    /* "Done ✓" on one line, the name wraps instead */
+.next-step [data-vital="next-done"]{ min-width:6.5em; }   /* its width kept while it shows the check */
+.next-step:focus{ outline:none; }                          /* focused after a tick, for screen readers */
+/* NEXT's Done ✓ pops and fills like a check in QUESTS (playCheck adds check-pop; once, not looping). */
+.vital-btn.check-pop{ background:var(--amber); border-color:var(--amber); color:var(--bg); animation:checkPop 0.45s ease-out; }
 
 /* ---------- VITALS sub-tabs and TRIALS (js/trials.js) ---------- */
 .sub-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:14px; }

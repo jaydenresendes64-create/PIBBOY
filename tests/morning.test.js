@@ -120,6 +120,9 @@ test('the field report on a usual day counts what is left; on a low day (sleep, 
     ST.logVitals();
   });
   assert.equal(usual.ST.vitals.lowDay(), false, '4 is not low; a high tension is not a low battery');
+  const calm = app(ST => { ['tension', 'craving', 'hunger'].forEach(k => ST.setVital(k, 0)); ST.logVitals(); });
+  assert.equal(calm.ST.vitals.lowDay(), false, 'low tension, craving or hunger is not a low battery');
+  assert.match(calm.ST.vitals.fieldReport(), /^INT 5 · TRAIN 15\/300\. 3 dailies left\. 5 trials ready\./);
   assert.equal(usual.ST.vitals.fieldReport(), 'INT 5 · TRAIN 15/300. 2 dailies left. 5 trials ready. Chem-free day 11 (4 to 14).');
   ['sleep', 'energy', 'mood'].forEach(k => {
     const low = app(ST => { ST.setVital(k, 3); ST.logVitals(); });
@@ -171,34 +174,79 @@ test('the next step: the daily quest left longest first, even with trials ready;
   assert.equal(a.ST.vitals.nextStep(), null, 'nothing ready');
 });
 
-test('"Done ✓" on the NEXT line ticks the daily like its ○ in QUESTS (its reward through award(), saved), then NEXT moves on', t => {
+// VITALS and QUESTS together (events.js loaded): taps through their own click listeners, the
+// toasts and the saves counted.
+function both(t, stayStill) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const a = loadApp({ files: FILES.vitals.concat(['js/events.js']) });
   a.setNow('2026-10-10T08:00:00');
-  const ST = a.ST, clicks = [];
+  const ST = a.ST, clicks = [], toasts = [];
   ST.app.state = ST.defaultState();
   a.context.document.body.addEventListener = (type, fn) => { if (type === 'click') clicks.push(fn); };
   ST.events.setup();
   ST.vitals.init();
-  let saves = 0;
-  ST.storage.saveNow = () => { saves++; return Promise.resolve('ok'); };
-  ST.render.showXpToast = () => {};
+  if (stayStill) ST.stayStill = () => true;                     // the phone's Reduce Motion
+  a.saves = 0;
+  ST.storage.saveNow = () => { a.saves++; return Promise.resolve('ok'); };
+  ST.render.showXpToast = xp => toasts.push(xp);
+  a.toasts = toasts;
+  const button = attrs => ({ disabled: false, getAttribute: k => attrs[k] || null, closest: () => null, innerHTML: '', classList: { add() {} } });
+  a.tapVital = (vital, id) => clicks.forEach(fn => fn({ target: { closest: sel => (sel === '[data-vital]' ? button({ 'data-vital': vital, 'data-id': id }) : null) } }));
+  a.tapAction = (action, id) => clicks.forEach(fn => fn({ target: { id: '', closest: sel => (sel === '[data-action]' ? button({ 'data-action': action, 'data-id': id }) : null) } }));
+  a.onScreen = () => (/data-vital="next-done" data-id="(d\d)"/.exec(a.elements['tab-vitals'].innerHTML) || [])[1];
+  return a;
+}
+
+test('"Done ✓" on the NEXT line ticks the daily like its ○ in QUESTS (its reward through award(), a toast, saved), then NEXT moves on', t => {
+  const a = both(t), ST = a.ST, s = ST.app.state;
   ST.logVitals();
-  const s = ST.app.state, xp0 = s.lifetimeXp, history0 = s.history.length;
-  const tap = (vital, id) => clicks.forEach(fn => fn({ target: { closest: sel => (sel === '[data-vital]'
-    ? { disabled: false, getAttribute: k => ({ 'data-vital': vital, 'data-id': id })[k] || null, closest: () => null, innerHTML: '', classList: { add() {} } } : null) } }));
+  const xp0 = s.lifetimeXp, history0 = s.history.length;
   assert.match(vitals(a), /NEXT: Move your body [\s\S]*?data-vital="next-done" data-id="d1"/);
-  tap('next-done', 'd1');
+  a.tapVital('next-done', 'd1');
   assert.equal(ST.dailyDoneToday(s.quests.daily[0]), true);
   assert.equal(s.history.length, history0 + 1);
   assert.equal(s.history[s.history.length - 1].type, 'DAILY_DONE');
   assert.equal(s.lifetimeXp - xp0, s.history[s.history.length - 1].xp);   // the XP is the history's (award())
-  assert.equal(saves >= 1, true, 'saved at once');
+  assert.deepEqual(a.toasts, [20], 'the +20 XP toast');
+  assert.equal(a.saves >= 1, true, 'saved at once');
+  a.tapVital('next-done', 'd1');                                 // a second tap while the check plays: nothing
   t.mock.timers.tick(2000);                                      // the check's animation, then VITALS again
   assert.match(a.elements['tab-vitals'].innerHTML, /NEXT: Learn or study something [\s\S]*?data-vital="next-done" data-id="d2"/);
-  const again = s.history.length;
-  tap('next-done', 'd1');                                        // a second tap on the same daily: nothing
-  assert.equal(s.history.length, again);
+  assert.equal(s.history.length, history0 + 1);
+  a.tapVital('next-done', 'd1');                                 // the same daily again later: nothing
+  assert.equal(s.history.length, history0 + 1);
+  ST.vitals.stop(); ST.trials.stop();
+});
+
+test('with Reduce Motion, a quick double tap on "Done ✓" ticks one daily, not the next one too', t => {
+  const a = both(t, true), ST = a.ST, s = ST.app.state;
+  ST.logVitals();
+  vitals(a);
+  const history0 = s.history.length;
+  a.tapVital('next-done', a.onScreen());                         // d1
+  a.tapVital('next-done', a.onScreen());                         // the second tap of a double tap, on what shows
+  assert.equal(s.history.length, history0 + 1, 'one daily paid');
+  assert.deepEqual(Array.from(s.quests.daily, d => ST.dailyDoneToday(d)), [true, false, false]);
+  t.mock.timers.tick(600);                                       // the pause over: the next daily shows
+  assert.equal(a.onScreen(), 'd2');
+  a.tapVital('next-done', a.onScreen());                         // a real second tap later: d2, on purpose
+  assert.equal(s.history.length, history0 + 2);
+  ST.vitals.stop(); ST.trials.stop();
+});
+
+test('the ○ of a daily in QUESTS goes the same way (events.js tickDaily): once a day, through award(), a toast, saved', t => {
+  const a = both(t), ST = a.ST, s = ST.app.state;
+  const xp0 = s.lifetimeXp, history0 = s.history.length;
+  a.tapAction('daily-toggle', 'd3');
+  assert.equal(ST.dailyDoneToday(s.quests.daily[2]), true);
+  assert.equal(s.history.length, history0 + 1);
+  assert.equal(s.history[s.history.length - 1].type, 'DAILY_DONE');
+  assert.equal(s.lifetimeXp - xp0, s.history[s.history.length - 1].xp);
+  assert.deepEqual(a.toasts, [15]);
+  assert.equal(a.saves >= 1, true);
+  t.mock.timers.tick(2000);
+  a.tapAction('daily-toggle', 'd3');                             // done today already: nothing
+  assert.equal(s.history.length, history0 + 1);
   ST.vitals.stop(); ST.trials.stop();
 });
 

@@ -2,6 +2,20 @@
 
 Newest first. Each entry: what changed, files, tests actually run.
 
+## 2026-12-09 — The NEXT step, after an independent review
+- Three reviewers (correctness, the owner's experience, tests) and an adversarial verifier: 15
+  findings, 6 confirmed by reproducing them, 9 refuted.
+- Fixed: with Reduce Motion (the check has no animation, the line redrew at once), a quick double
+  tap on "Done ✓" ticked and paid the next daily too. `js/vitals.js`: one NEXT tick at a time
+  (`nextTicking`), the line kept for `NEXT_PAUSE_MS` (600) with Reduce Motion, the focus then on the
+  line (`tabindex="-1"`), not its new button. The check now pops on "Done ✓" too (`.vital-btn.check-pop`,
+  once, not looping) and the button keeps its width. After logging or folding the check-in the focus
+  goes to NEXT's button. README/HANDOFF: the last "DUE" lines say "ready".
+- Tests: a calm check-in (tension, craving, hunger at 0) isn't a low day; the ○ in QUESTS through
+  `tickDaily` (once, award(), toast, saved); "Done ✓" shows its toast; the Reduce Motion double tap
+  (fails on the previous code). Chromium: focus after logging on Done ✓, the pop mid-check, a real
+  double tap with reducedMotion ticks one daily; no page error. `node --test` → 416 pass.
+
 ## 2026-12-09 — The NEXT step: a daily first, "Done ✓", no trial on a low day, "ready"
 - From the 2026-12-08 audit, the owner's choices: the dailies before the trials every day, a low day
   at 3 or less, "ready" instead of "due". Before: `nextStep()` offered the first trial due before any

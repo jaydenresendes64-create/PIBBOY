@@ -19,9 +19,9 @@
   decoder one tap from opening, an alarm at zero with the phone locked (a Shortcut), a welcome back
   after days away, a one-tap backup when it's due, never losing taps or a half-typed journal entry,
   streak quests that forgive a missed day, quest steps, a shorter VITALS.
-- `node --test`: 414 pass, 0 fail (UTC and Toronto; the 393 before the rad level passed in 10 time zones). Random but repeatable tests:
+- `node --test`: 416 pass, 0 fail (UTC and Toronto; the 393 before the rad level passed in 10 time zones). Random but repeatable tests:
   `tests/fuzz.test.js` (a backup damaged 400 ways), `tests/actions.test.js` (1,200 actions, the
-  numbers add up). Expect 414: a lower total means a test file was lost (it happened once).
+  numbers add up). Expect 416: a lower total means a test file was lost (it happened once).
 - Checked, nothing to fix: landscape, accessible names, focus rings, a long session (no leak), a
   year's backup (575 KB, under the 5 MB import limit), date formatting at opening.
 - `sw.js` VERSION is a hash of the app files: after any app file change run `node tools/stamp-sw.js`

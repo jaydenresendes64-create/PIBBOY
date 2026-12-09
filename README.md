@@ -103,10 +103,10 @@ for reps, a big button to tap at each one (or touch it with your chin for push-u
 type the result yourself (seconds as `1:30`). Saving asks first: a **new record** gives **+50 XP**
 (a NEW RECORD banner), any other result **+15 XP**, once a trial a day; a distance pays by the km
 instead: **+5 XP a km** (at most 100), and +50 more for a new record (6 km: 30 XP, or 80 as a record).
-The XP trains the trial's stat. Each card shows the record, the last results as bars, the next goal, and **DUE** when the
+The XP trains the trial's stat. Each card shows the record, the last results as bars, the next goal, and **READY** when the
 last try is 7 days old or more. **+ New trial** adds your own (name, kind, stat), **×** hides a
 built-in one (Show brings it back) or deletes yours, and a result can be removed (its XP stays).
-The tab key's light pulses while a trial's timer runs, and the RobCo boot says how many are due.
+The tab key's light pulses while a trial's timer runs, and the RobCo boot says how many are ready.
 
 **1 km with Strava**: the 1 km trial has a **Run with Strava** button (a distance has **Start with
 Strava**, the same shortcut). It opens a shortcut of yours

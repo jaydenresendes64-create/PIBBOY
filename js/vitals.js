@@ -628,6 +628,7 @@
     }
     return out.join(' ');
   }
+  var NEXT_PAUSE_MS = 600, nextTicking = false;   // the NEXT line's Done ✓ (ACTIONS['next-done'])
   // What to do next, the easiest start first (2026-12-09, the owner's call):
   // the daily quest left longest (not done today); with every daily done, a
   // trial that's ready (the first on the list), but never on a low day; null
@@ -659,7 +660,7 @@
         '<div class="checkin-line">CHECK-IN · DONE ✓ · '+briefText(e)+'</div>'+
         readingsHtml()+
         '<p class="field-report"><span class="field-tag">FIELD REPORT //</span> '+escapeHtml(fieldReport())+'</p>'+
-        (step ? '<div class="next-step"><span class="next-text">NEXT: '+escapeHtml(step.name)+
+        (step ? '<div class="next-step" tabindex="-1"><span class="next-text">NEXT: '+escapeHtml(step.name)+
             ' <span class="next-kind">'+(step.kind==='trial' ? 'trial ready' : 'daily')+'</span></span>'+
             (step.kind==='daily'
               ? '<button class="vital-btn hot" data-vital="next-done" data-id="'+escapeHtml(step.id)+'" aria-label="Done: '+escapeHtml(step.name)+'">Done ✓</button>'
@@ -1082,19 +1083,30 @@
       sound('complete');
       showReward(r);
       app.vitalsEdit = false;
-      redraw('[data-vital="go"], [data-vital="checkin-edit"]');    // folded: the report, the next step
+      redraw('[data-vital="next-done"], [data-vital="go"], [data-vital="checkin-edit"]');    // folded: the report, the next step
       ST.render.renderStatus();
     },
     // The logged check-in, opened again to change it, and folded back.
     'checkin-edit': function(){ app.vitalsEdit = true; redraw('.vital-range'); },
-    'checkin-fold': function(){ app.vitalsEdit = false; redraw('[data-vital="checkin-edit"]'); },
+    'checkin-fold': function(){ app.vitalsEdit = false; redraw('[data-vital="next-done"], [data-vital="go"], [data-vital="checkin-edit"]'); },
     // The next daily, ticked right on the NEXT line: as its ○ in QUESTS
     // (events.js tickDaily: the reward, the toasts, saved), then the line
     // moves on to the following one.
+    // One tick at a time: taps on NEXT wait until the line has moved on. With
+    // Reduce Motion the check has no animation, so the line stays as it is
+    // for NEXT_PAUSE_MS: a quick second tap lands on the daily just done
+    // (nothing to pay), never on the next one. The focus then goes to the
+    // line, not its new button, so a held key doesn't tick the next too.
     'next-done': function(btn){
-      var id = btn.getAttribute('data-id');
-      if (!ST.events || !ST.events.tickDaily) return;
-      ST.events.tickDaily(btn, id, function(){ redraw('[data-vital="next-done"], [data-vital="go"], [data-vital="checkin-edit"]'); });
+      if (nextTicking || !ST.events || !ST.events.tickDaily) return;
+      nextTicking = true;
+      var ticked = ST.events.tickDaily(btn, btn.getAttribute('data-id'), function(){
+        setTimeout(function(){
+          nextTicking = false;
+          redraw('.next-step, [data-vital="checkin-edit"]');
+        }, ST.stayStill() ? NEXT_PAUSE_MS : 0);
+      });
+      if (!ticked) nextTicking = false;
     },
     // The next step: the trial opened on TRIALS, or the QUESTS tab.
     'go': function(btn, key){
