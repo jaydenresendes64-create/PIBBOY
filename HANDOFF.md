@@ -172,8 +172,8 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   `showRad()` for the meter's tap (events.js `rads`); type C today or yesterday turns MOVE into an easy
   WALK, with a warning. render.js `renderRads()` (amber from heavy, red from critical) and
   `showBackupSaved()`. Sounds: `geiger` on a counter's +, `radaway` on a RadAway ticked; the backup
-  notice plays `ping`. The backup reminder keeps Settings' line, the day's notice and a BACKUP line in
-  the boot. Tested in `tests/radlevel.test.js`. Not built: XP for reaching a lower zone, a link between
+  notice plays `ping`. The backup reminder keeps Settings' line, the day's notice, a BACKUP line in
+  the boot and VITALS' BACKUP line with its **Back up** button (2026-12-09, vitals.js `backupHtml()`). Tested in `tests/radlevel.test.js`. Not built: XP for reaching a lower zone, a link between
   type C and the chem-free streak.
 - **Max HP (2026-12-08, the owner's design: the years before must count, not only the last days):** a
   second, slow load filled by the same taps, the deep rads, and a bar of 1000 they take from. state.js
@@ -357,23 +357,28 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   Tested in `tests/skills.test.js`.
 - QUESTS: several main quests (types **percent** slider, **streak** daily check-in, **caps** goal
   that follows the wallet; a percent or caps quest at 100% shows a **COMPLETE QUEST** button and only
-  its tap pays, `mainReady()`), bonus objectives, side quests (XP + one skill +3)
-  **Streak quests done several times a day (owner's ask, 2026-12-09):** optional `perDay` (2 to
-  `PER_DAY_MAX` 10, the add form's "times a day"); state.js `streakTap()` adds to today's `tally`
-  (`{date, n}`, no reward) and the perDay-th tap is the day's `streakCheckIn()` (its reward through
-  `rewardCheckIn`/award(), as before); `tallyToday()`, `streakUntap()` (the card's −1, today's tally only,
-  never after the day counted); events.js drops a second tap within `TALLY_GAP_MS` (700) of the last
-  counted one. render.js `streakRowHtml()`: lights (`.tally-pip`) and "3/5 today" by the ○, the run on
-  its own line. `bestStreak` is kept on every check-in (older saves: their `streakDays`), and a missed
-  day's note is "New run today · best N days" (never "streak reset"). sanitize: perDay 2-10 or removed,
-  tally within the day's taps or removed, none of it on other quest types. `DATA_SCHEMA` 4 (an older
-  version would check such a quest in with one tap). Tested in `tests/perday.test.js`.
-  **Taps wait their turn (2026-12-09):** a tap in QUESTS while a check plays used to be dropped;
-  events.js now queues it (`tapQueue`, keyed by the button's data attributes) and runs it once the
-  list is drawn again, on the button as drawn then (gone or greyed: nothing); the playing button or
-  one already waiting, tapped again, is a double tap. Tested in `tests/repairs.test.js`.
-  and daily quests (XP), quest names
-  (tap to rename), completion animation + banners, confirmations before removing.
+  its tap pays, `mainReady()`), bonus objectives, side quests (XP + one skill +3) and daily quests
+  (XP), quest names (tap to rename), completion animation + banners, confirmations before removing.
+  - **Streak quests done several times a day (owner's ask, 2026-12-09):** optional `perDay` (2 to
+    `PER_DAY_MAX` 10, the add form's "times a day"); state.js `streakTap()` adds to today's `tally`
+    (`{date, n}`, no reward) and the perDay-th tap is the day's `streakCheckIn()` (its reward through
+    `rewardCheckIn`/award(), as before); `tallyToday()`, `streakUntap()` (the card's −1, today's tally only,
+    never after the day counted); events.js drops a second tap within `TALLY_GAP_MS` (700) of the last
+    counted one. render.js `streakRowHtml()`: lights (`.tally-pip`) and "3/5 today" by the ○, the run on
+    its own line. `bestStreak` is kept on every check-in (older saves: their `streakDays`), and a missed
+    day's note is "New run today · best N days" (never "streak reset"). sanitize: perDay 2-10 or removed,
+    tally within the day's taps or removed, none of it on other quest types. `DATA_SCHEMA` 4 (an older
+    version would check such a quest in with one tap). Between midnight and 4:00 (`VITALS_DAY_START`),
+    while yesterday's tally is short (`lastNight(q)`), a tap on ○ first asks "Last night N/5. This one is
+    for: Last night / Today" (`app.tallyAsk`, `main-tap-when`); "Last night" adds to yesterday's tally
+    and its last tap checks yesterday in (`streakTap(q, true)`), so a late evening tap keeps the run;
+    the streak line says "Last night N/5, open until 4:00" and `currentStreak()` keeps the run meanwhile.
+    The −1 also ignores a second tap within 700 ms; after a tap or −1, focus goes to the count
+    (`[data-tally]`) so a screen reader hears the new number. Tested in `tests/perday.test.js`.
+  - **Taps wait their turn (2026-12-09):** a tap in QUESTS while a check plays used to be dropped;
+    events.js now queues it (`tapQueue`, keyed by the button's data attributes) and runs it once the
+    list is drawn again, on the button as drawn then (gone or greyed: nothing); the playing button or
+    one already waiting, tapped again, is a double tap. Tested in `tests/repairs.test.js`.
 - ITEMS: categories SELL ("THINGS TO SELL", price + Sold → CASH + 25 XP + journal line), APPAREL,
   AID, MISC, IMPORTANT (WEAPONS migrated to MISC); move between categories; wallet holdings with
   manual CAD rates, **1000 CAD = 1 Cap**; 3D wireframe model per category. **BOOKS** (owner's request
@@ -617,7 +622,7 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   moving parts carry a little of themselves under the part in front, so no hole shows.
   `tests/mascot.test.js` keeps sheet, page, CSS joints and moves in sync. A new picture (same size
   and pose): replace `images/mascot.png`, run the tool, check the cut lines.
-- Sounds: boot, tick (scroll/slider), press, tab, complete, levelUp, quest, discover, sold, error,
+- Sounds: boot, tick (scroll/slider, a counted tap on a several-times-a-day quest), press, tab, complete, levelUp, quest, discover, sold, error,
   step (skill ±), mapSelect; power-on screen; Settings panel (⚙ in the topbar): 3D tilt, Power-on, Sound, Custom sounds, backup/import/reset, credits.
 - Data safety: dual storage, backups with dated file names (share sheet on phones), a "Last backup"
   Settings line + a once-a-day notice when one is due (`lastBackup`, `backupDue()`), and since

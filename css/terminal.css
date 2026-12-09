@@ -1026,6 +1026,17 @@ input[type=range]::-moz-range-thumb{
 .tally-n{ font-family:'VT323',ui-monospace,monospace; font-size:1.35rem; line-height:1; color:var(--amber); white-space:nowrap; }
 .streak-tally.bump{ animation:tallyPop 0.35s ease-out; }       /* once, after a tap that counted */
 @keyframes tallyPop{ 0%{ transform:scale(1); } 40%{ transform:scale(1.12); } 100%{ transform:scale(1); } }
+.streak-tally:focus, .tally-ask:focus{ outline:none; }     /* focused after a tap, for screen readers */
+/* After midnight with last night left short: which day is this tap for? (render.js streakRowHtml) */
+.tally-ask{
+  flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  padding:8px 10px; border:1px solid var(--amber-dim); border-radius:3px; font-size:0.82rem; color:var(--amber);
+}
+.tally-ask span{ flex-basis:100%; }
+.tally-ask button{
+  flex:1; min-height:40px; border:1px solid var(--amber); border-radius:3px; background:var(--bg);
+  color:var(--amber); font-family:inherit; font-size:0.82rem; cursor:pointer;
+}
 .tally-undo{
   flex:none; min-width:44px; min-height:32px; padding:2px 8px; border:1px solid var(--line); border-radius:3px;
   background:transparent; color:var(--text-dim); font-family:inherit; font-size:0.8rem; cursor:pointer;

@@ -169,3 +169,59 @@ test('VITALS: a backup due shows a line with "Back up"; one tap hands the file o
   assert.doesNotMatch(vitals(), /backup-step/, 'not due: no line');
   ST.vitals.stop(); ST.trials.stop();
 });
+
+test('two windows: a proposal accepted in one can\'t be accepted again in the other; Reject there leaves a newer one alone', t => {
+  const shared = sharedStorage();
+  const a = open(t, { shared });
+  a.ST.render.renderLog();
+  a.type('log-input', 'Went to the gym');
+  a.clickId('analyze-btn');
+  const b = open(t, { shared });                                 // a second window, same storage
+  b.ST.app.state = JSON.parse(JSON.stringify(a.ST.app.state));
+  b.ST.render.renderLog();
+  assert.match(b.context.document.getElementById('proposal-area').innerHTML, /Accept/);
+  a.clickId('accept-proposal-btn');                              // paid in the first
+  b.clickId('accept-proposal-btn');                              // stale in the second: nothing
+  assert.equal(b.ST.app.state.log.length, 0);
+  assert.equal(b.ST.app.state.history.filter(e => e.type === 'JOURNAL_ENTRY').length, 0);
+  assert.equal(b.context.document.getElementById('proposal-area').innerHTML, '', 'its card is gone');
+  // A newer proposal in the first; the second's old card rejected: the newer one stays kept.
+  a.type('log-input', 'Read a book');
+  a.clickId('analyze-btn');
+  b.ST.app.pendingProposal = Object.assign({}, a.ST.app.pendingProposal, { id: 'old' });
+  b.clickId('reject-proposal-btn');
+  assert.notEqual(shared.items.get('status_terminal_log_pending'), undefined);
+  assert.equal(JSON.parse(shared.items.get('status_terminal_log_pending')).text, 'Read a book');
+});
+
+test('the draft comes back once, when the app opens: a redraw later doesn\'t put another window\'s draft in this box', t => {
+  const shared = sharedStorage();
+  const b = open(t, { shared });
+  b.ST.render.renderLog();
+  const a = open(t, { shared });
+  a.ST.render.renderLog();
+  a.type('log-input', 'typed in the other window');
+  b.ST.render.renderLog();                                       // redrawn (another window's save adopted)
+  assert.equal(b.context.document.getElementById('log-input').value, '');
+});
+
+test('a backup made from Settings takes the VITALS line away too', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const a = loadApp({ files: FILES.vitals.concat(['js/events.js']) });
+  a.setNow('2026-12-10T08:00:00');
+  const ST = a.ST, clicks = [];
+  ST.app.state = ST.defaultState();
+  a.context.document.body.addEventListener = (type, fn) => { if (type === 'click') clicks.push(fn); };
+  ST.events.setup();
+  ST.vitals.init();
+  ST.storage.saveNow = () => Promise.resolve('ok');
+  ST.storage.exportFile = () => Promise.resolve(true);
+  ST.app.state.lifetimeXp = 500;
+  ST.logVitals();
+  ST.vitals.render();
+  assert.match(a.elements['tab-vitals'].innerHTML, /backup-step/);
+  clicks.forEach(fn => fn({ target: { id: 'export-btn', closest: () => null } }));
+  await a.settle();
+  assert.doesNotMatch(a.elements['tab-vitals'].innerHTML, /backup-step/);
+  ST.vitals.stop(); ST.trials.stop();
+});

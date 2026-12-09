@@ -3,29 +3,33 @@
 ## State
 - **The rad level** (2026-12-08, made in a claude.ai session, not on the Windows working copy): the
   header's RADS follow the day's counters now, not the backups (HANDOFF §3 "Rad level"). Merged
-  (PR #44) at the owner's word, and seen by him on his iPhone.
+  (PR #44) at the owner's word, and seen by the owner on the iPhone.
 - **Max HP** (2026-12-08, same session): the rad level's long memory, from the years the owner enters
   (HANDOFF §3 "Max HP"). Merged (PR #45). Not tried on a real iPhone.
 - PRs #39 to #43 were merged by the owner and are live: the urge decoder record, places quests,
   instant open, the data-format guard, Undo last replace, the design recheck, and the iPhone polish
   of PR #43 (16 px fields, keyboards, amber sliders, "more" buttons on long lists, the version in
   Settings → About, random tests, CI on Montréal's clock).
-- **The NEXT step, the owner's choices of 2026-12-09** (branch `claude/laughing-dijkstra-14x4dd`,
-  restarted from main after PR #43; its PR waits for the owner, never merge it yourself): the daily
-  left longest first with **Done ✓** (ticked like in QUESTS), a trial only once every daily is done
-  and never on a low day (sleep, energy or mood at 3 or less: "Low battery day: one daily is
-  enough"), trials "ready" instead of "due". HANDOFF §3 (the morning path).
-- Next, from the same audit (the owner decides one at a time; ask before building): the urge
+- **The NEXT step** (the daily left longest first with **Done ✓**, no trial on a low day, "ready"):
+  merged by the owner (PR #46). HANDOFF §3 (the morning path).
+- **Repairs and quests done several times a day, 2026-12-09** (branch
+  `claude/laughing-dijkstra-14x4dd`, restarted from main after PR #46; its PR waits for the owner,
+  never merge it yourself): a tap in QUESTS during a check waits its turn; the LOG box and a waiting
+  proposal survive iOS closing the app; VITALS' BACKUP line with a one-tap **Back up**; "New run
+  today · best N days" after a missed day; a day-streak quest can ask for N taps a day (lights and
+  "3/5 today", −1, and between midnight and 4:00 "Last night / Today" so a late tap keeps the run).
+  The owner will add their own quest with it once it's merged. HANDOFF §3 (QUESTS).
+- Next, from the 2026-12-08 audit (the owner decides one at a time; ask before building): the urge
   decoder one tap from opening, an alarm at zero with the phone locked (a Shortcut), a welcome back
-  after days away, a one-tap backup when it's due, never losing taps or a half-typed journal entry,
-  streak quests that forgive a missed day, quest steps, a shorter VITALS.
-- `node --test`: 416 pass, 0 fail (UTC and Toronto; the 393 before the rad level passed in 10 time zones). Random but repeatable tests:
+  after days away, quest steps, a shorter VITALS. (A missed day still starts a new run: only its
+  words changed.)
+- `node --test`: 441 pass, 0 fail (UTC and Toronto; the 393 before the rad level passed in 10 time zones). Random but repeatable tests:
   `tests/fuzz.test.js` (a backup damaged 400 ways), `tests/actions.test.js` (1,200 actions, the
-  numbers add up). Expect 416: a lower total means a test file was lost (it happened once).
+  numbers add up). Expect 441: a lower total means a test file was lost (it happened once).
 - Checked, nothing to fix: landscape, accessible names, focus rings, a long session (no leak), a
   year's backup (575 KB, under the 5 MB import limit), date formatting at opening.
 - `sw.js` VERSION is a hash of the app files: after any app file change run `node tools/stamp-sw.js`
-  (the tests fail otherwise). `DATA_SCHEMA` (js/state.js) is 3: raise it when a version saves fields
+  (the tests fail otherwise). `DATA_SCHEMA` (js/state.js) is 4: raise it when a version saves fields
   an older one would drop.
 - Details: `PIBBOY_OPTIMIZATION_LOG.md`; status: `PIBBOY_OPTIMIZATION_PLAN.md`.
 - Known failures: none.
@@ -39,7 +43,8 @@
 - An update shows after the app has been in the background once (or at an untouched open), not on the
   open that downloads it.
 - Not tested on a real iPhone: the update hand-off while a Home Screen app is suspended, the new
-  urge screen, check-in anchors, places quests, Undo last replace, the PR #43 field and tap changes.
+  urge screen, check-in anchors, places quests, Undo last replace, the PR #43 field and tap changes,
+  the share sheet from VITALS' Back up, the LOG draft after iOS closes the app.
 
 ## Waiting on the owner
 1. Merge PR #43 when happy, then try it on the iPhone (it shows after leaving the app once): tap the

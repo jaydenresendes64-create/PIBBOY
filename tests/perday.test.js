@@ -145,8 +145,8 @@ function quests(t) {
   ST.storage.saveNow = () => Promise.resolve('ok');
   const html = () => a.elements['tab-quests'].innerHTML;
   // The button as drawn now (its attributes, greyed or not), tapped.
-  a.tap = (action, id) => {
-    const m = new RegExp('<button[^>]*data-action="' + action + '"[^>]*data-id="' + id + '"[^>]*>').exec(html());
+  a.tap = (action, id, key) => {
+    const m = new RegExp('<button[^>]*data-action="' + action + '"[^>]*data-id="' + id + '"' + (key ? '[^>]*data-key="' + key + '"' : '') + '[^>]*>').exec(html());
     if (!m) return false;
     const attrs = {};
     for (const p of m[0].matchAll(/([\w-]+)="([^"]*)"/g)) attrs[p[1]] = p[2];
@@ -164,13 +164,13 @@ test('in QUESTS: the day\'s taps as lights by the ○ ("3/5 today"), each tap co
   const a = quests(t), ST = a.ST, s = ST.app.state;
   s.quests.mains = [quest({ id: 'q5', streakTarget: 7 })];
   ST.render.renderQuests();
-  assert.match(a.html(), /<span class="streak-tally"><span class="tally-pips" aria-hidden="true">(<span class="tally-pip"><\/span>){5}<\/span><span class="tally-n">0\/5 today<\/span><\/span><span class="row-break"><\/span><span class="streak-days">Day 0 \/ 7<\/span>/);
+  assert.match(a.html(), /<span class="streak-tally" data-tally="q5" tabindex="-1"><span class="tally-pips" aria-hidden="true">(<span class="tally-pip"><\/span>){5}<\/span><span class="tally-n">0\/5 today<\/span><\/span><span class="row-break"><\/span><span class="streak-days">Day 0 \/ 7<\/span>/);
   assert.match(a.html(), /aria-label="One more for today, 1 of 5: Five"/);
   assert.match(a.html(), /5 times a day · tap after each/);
   assert.doesNotMatch(a.html(), /data-action="main-untap"/, 'nothing to take back yet');
   const history0 = s.history.length;
   for (let i = 1; i <= 3; i++) { a.setNow('2026-12-10T0' + (6 + i) + ':00:00'); a.tap('main-checkin', 'q5'); }
-  assert.match(a.html(), /<span class="streak-tally[^"]*">.*?(<span class="tally-pip on"><\/span>){3}(<span class="tally-pip"><\/span>){2}<\/span><span class="tally-n">3\/5 today<\/span>/);
+  assert.match(a.html(), /<span class="streak-tally[^"]*"[^>]*>.*?(<span class="tally-pip on"><\/span>){3}(<span class="tally-pip"><\/span>){2}<\/span><span class="tally-n">3\/5 today<\/span>/);
   assert.equal(s.history.length, history0, 'a tap that only counts pays nothing');
   assert.equal(s.lifetimeXp, 0);
   assert.match(a.html(), /data-action="main-untap" data-id="q5" aria-label="Take one back: Five">&minus;1<\/button>/);
@@ -229,4 +229,85 @@ test('the add form: "times a day" with the streak\'s days; 5 makes a quest done 
   ['new-main-questname', 'new-main-objective'].forEach(id => { a.context.document.getElementById(id).value = 'Once'; });
   clicks.forEach(fn => fn({ target: { id: 'add-main-btn', closest: () => null } }));
   assert.equal('perDay' in s.quests.mains[s.quests.mains.length - 1], false, 'once a day: no perDay saved');
+});
+
+test('after midnight, last night left at 4/5: the tap asks which day; "Last night" checks it in and the run goes on', t => {
+  const a = quests(t), ST = a.ST, s = ST.app.state;
+  s.quests.mains = [quest({ id: 'q5', streakDays: 2, lastCheckIn: '2026-12-9', bestStreak: 2 })];
+  for (let i = 0; i < 4; i++) { a.setNow('2026-12-10T1' + (2 + i) + ':00:00'); ST.streakTap(s.quests.mains[0]); }
+  a.setNow('2026-12-11T00:20:00');                               // the last one, after midnight
+  const q = s.quests.mains[0];
+  assert.equal(ST.lastNight(q), 4);
+  assert.equal(ST.currentStreak(q), 2, 'yesterday still counts as the run\'s last day until today ends');
+  ST.render.renderQuests();
+  assert.match(a.html(), /Last night 4\/5, open until 4:00/);
+  assert.doesNotMatch(a.html(), /New run today/, 'not a missed day while last night is open');
+  a.tap('main-checkin', 'q5');
+  assert.match(a.html(), /<div class="tally-ask" data-ask="q5" tabindex="-1"><span>Last night: 4\/5\. This one is for<\/span><button data-action="main-tap-when" data-id="q5" data-key="night">Last night<\/button><button data-action="main-tap-when" data-id="q5" data-key="today">Today<\/button><\/div>/);
+  assert.deepEqual([ST.tallyToday(q), q.tally.n], [0, 4], 'asking changes nothing');
+  a.tap('main-tap-when', 'q5');                                  // the first: "Last night"
+  assert.deepEqual([q.streakDays, q.lastCheckIn, q.bestStreak, 'tally' in q], [3, '2026-12-10', 3, false]);
+  assert.equal(s.history.filter(e => e.type === 'STREAK_CHECKIN').length, 1);
+  t.mock.timers.tick(1000);
+  assert.doesNotMatch(a.html(), /tally-ask/);
+  a.setNow('2026-12-11T09:00:00');
+  assert.deepEqual([ST.currentStreak(q), ST.tallyToday(q), ST.lastNight(q)], [3, 0, 0], 'today starts from 0, the run at 3');
+});
+
+test('"Today" counts the tap for the new day (an early first one); after 4:00, or with last night done, nothing is asked', t => {
+  const a = quests(t), ST = a.ST, s = ST.app.state;
+  s.quests.mains = [quest({ id: 'q5' }), quest({ id: 'q6' })];
+  const [q, q6] = s.quests.mains;
+  a.setNow('2026-12-10T20:00:00');
+  for (let i = 0; i < 4; i++) ST.streakTap(q);
+  for (let i = 0; i < 5; i++) ST.streakTap(q6);                  // q6: last night done
+  a.setNow('2026-12-11T03:10:00');
+  ST.render.renderQuests();
+  a.tap('main-checkin', 'q5');
+  assert.equal(a.tap('main-tap-when', 'q5', 'today'), true);
+  assert.deepEqual([q.tally.date, q.tally.n, q.lastCheckIn], ['2026-12-11', 1, null], 'today\'s first; last night stays short');
+  assert.doesNotMatch(a.html(), /tally-ask/, 'answered: the question goes');
+  assert.equal(s.history.length, 0, 'a tap that only counts pays nothing');
+  assert.equal(ST.lastNight(q6), 0, 'last night done: no question');
+  assert.equal(ST.streakTap(q6, false), 'tally');
+  a.setNow('2026-12-12T04:10:00');
+  for (let i = 0; i < 3; i++) ST.streakTap(q);
+  a.setNow('2026-12-13T04:00:00');
+  assert.equal(ST.lastNight(q), 0, 'from 4:00 the night is closed');
+  assert.equal(ST.streakTap(q, true), false, '"Last night" then does nothing');
+});
+
+test('"Last night" after a missed day before it starts a run of 1; the double tap on −1 takes one back', t => {
+  const a = quests(t), ST = a.ST, s = ST.app.state;
+  s.quests.mains = [quest({ id: 'q5', streakDays: 4, lastCheckIn: '2026-12-7', bestStreak: 4 })];
+  const q = s.quests.mains[0];
+  a.setNow('2026-12-10T22:00:00');
+  for (let i = 0; i < 4; i++) ST.streakTap(q);
+  a.setNow('2026-12-11T01:00:00');
+  assert.equal(ST.streakTap(q, true), true);
+  assert.deepEqual([q.streakDays, q.lastCheckIn, q.bestStreak], [1, '2026-12-10', 4]);
+  a.setNow('2026-12-11T10:00:00');
+  ST.render.renderQuests();
+  a.tap('main-checkin', 'q5');
+  a.setNow('2026-12-11T10:00:01');
+  a.tap('main-checkin', 'q5');
+  a.setNow('2026-12-11T10:00:02');
+  a.tap('main-checkin', 'q5');
+  assert.equal(ST.tallyToday(q), 3);
+  a.tap('main-untap', 'q5');
+  a.tap('main-untap', 'q5');                                     // the second tap of a double tap
+  assert.equal(ST.tallyToday(q), 2, 'one taken back');
+  a.setNow('2026-12-11T10:00:03');
+  a.tap('main-untap', 'q5');
+  assert.equal(ST.tallyToday(q), 1, 'a later −1 is meant');
+});
+
+test('after a tap that counted, the focus goes to the count, not back to the ○ (a held key would tap on)', t => {
+  const a = quests(t), ST = a.ST, s = ST.app.state;
+  s.quests.mains = [quest({ id: 'q5' })];
+  ST.render.renderQuests();
+  const focused = [];
+  a.elements['tab-quests'].querySelector = sel => ({ focus() { focused.push(sel); }, disabled: false });
+  a.tap('main-checkin', 'q5');
+  assert.deepEqual(focused, ['[data-tally="q5"]']);
 });

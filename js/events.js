@@ -191,8 +191,8 @@
   // A streak quest's check-in, once a day (Iron Will's XP with it);
   // reaching the target completes it. One done several times a day
   // (ST.streakTap): each tap before the day's last only counts ('tally').
-  function checkIn(m){
-    var result = ST.streakTap(m);
+  function checkIn(m, forLastNight){
+    var result = ST.streakTap(m, forLastNight);
     if (!result || result==='tally') return result;
     var bonus = ST.rewardCheckIn(m);
     if (bonus.xp>0) showXp(bonus.xp, bonus.leveled);
@@ -201,24 +201,33 @@
   }
   // Its taps, one at a time: a second tap of a double tap (sooner than
   // TALLY_GAP_MS after the last on that quest) would count one not done.
-  // lastTally: when each quest's last tap counted.
-  var TALLY_GAP_MS = 700, lastTally = {};
-  function tooQuick(m){
-    var last = lastTally[m.id], gap = Date.now()-last;
-    return ST.perDay(m)>1 && last!==undefined && gap>=0 && gap<TALLY_GAP_MS;
+  // lastTally / lastUntap: when each quest's last tap / −1 counted.
+  var TALLY_GAP_MS = 700, lastTally = {}, lastUntap = {};
+  function tooQuick(m, last){
+    var at = (last || lastTally)[m.id], gap = Date.now()-at;
+    return ST.perDay(m)>1 && at!==undefined && gap>=0 && gap<TALLY_GAP_MS;
   }
-  // A tap that only counted: saved at once, the count pops, the focus back
-  // on its ○ (drawn again).
+  // A tap that only counted: saved at once, the count pops. The focus goes to
+  // the count, not the ○ drawn again (a held key would tap on), as on NEXT.
   function tallied(m){
     if (ST.sfx) ST.sfx.play('tick');
     ST.storage.saveNow();
     app.tallyBump = m.id;
     renderQuests();
-    focusCheckIn(m);
+    focusIn('[data-tally="'+m.id+'"]');
   }
-  function focusCheckIn(m){
-    var btn = el('tab-quests').querySelector('[data-action="main-checkin"][data-id="'+m.id+'"]');
-    if (btn && !btn.disabled) btn.focus();
+  function focusIn(selector){
+    var box = el('tab-quests').querySelector(selector);
+    if (box) box.focus();
+  }
+  // A tap on the ○ (or its answer to "for last night or today?"): counted
+  // (tallied), or the day's check-in with its check animation, on the ○.
+  function tapFor(btn, m, forLastNight){
+    var result = checkIn(m, forLastNight);
+    if (result) lastTally[m.id] = Date.now();
+    if (result==='tally') tallied(m);
+    else if (result) afterCheck(el('tab-quests').querySelector('[data-action="main-checkin"][data-id="'+m.id+'"]') || btn);
+    return result;
   }
   // A price typed in a box: a number of 0 or more, null when the box is
   // empty, undefined when what's in it isn't a price.
@@ -387,14 +396,17 @@
   // backups). Closed by iOS, the app gives both back (restoreJournal).
   var DRAFT_KEY = 'status_terminal_log_draft', PENDING_KEY = 'status_terminal_log_pending';
   function keep(key, value){
-    try{ if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); }catch(e){}
+    try{ if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); return true; }catch(e){ return false; }
   }
   function kept(key){
     try{ return localStorage.getItem(key) || ''; }catch(e){ return ''; }
   }
+  // Each proposal has an id; `kept`: written on this device (in memory only).
   function setPending(p){
+    if (p && !p.id) p.id = genId();
     app.pendingProposal = p;
-    keep(PENDING_KEY, p ? JSON.stringify(p) : '');
+    var wrote = keep(PENDING_KEY, p ? JSON.stringify(p) : '');
+    if (p) p.kept = wrote;
   }
   // The proposal kept, checked like a new one (ai.js sanitizeProposal);
   // null when there's none (or it can't be read).
@@ -405,25 +417,43 @@
     var p = ST.ai.sanitizeProposal(raw);
     p.text = raw.text;
     p.source = raw.source==='ai' ? 'ai' : 'offline';
+    p.id = typeof raw.id==='string' ? raw.id.slice(0, 40) : '';
+    p.kept = true;
     return p;
   }
-  // After the LOG tab is drawn (render.js renderLog): the draft back in an
-  // empty box, the waiting proposal back under it.
+  // Another window accepted or rejected it (or made a newer one): the one
+  // kept here is no longer it, so it isn't this window's to pay.
+  function pendingStale(){
+    var p = app.pendingProposal, k;
+    if (!p || !p.kept) return false;
+    k = keptPending();
+    return !k || k.id!==p.id;
+  }
+  // After the LOG tab is drawn (render.js renderLog): the draft back in the
+  // empty box (once, when the app opens: later the box keeps what's typed),
+  // the waiting proposal back under it.
+  var draftRestored = false;
   function restoreJournal(){
     var input = el('log-input');
-    if (input && !input.value) input.value = kept(DRAFT_KEY);
+    if (!draftRestored && input){
+      draftRestored = true;
+      if (!input.value) input.value = kept(DRAFT_KEY);
+    }
+    if (pendingStale()) app.pendingProposal = null;
     if (app.pendingProposal && el('proposal-area')) renderProposal(app.pendingProposal.source);
   }
   function acceptProposal(){
     if (!app.pendingProposal) return;
+    if (pendingStale()){ rejectProposal(true); return; }
     var reward = ST.acceptJournal(app.pendingProposal);          // XP, skills, the journal line
     showXp(reward.xp, reward.leveled);
     setPending(null);
     renderStatus(); renderLog();
     scheduleSave();
   }
-  function rejectProposal(){
-    setPending(null);
+  // stale: only this window's copy goes (the kept one is another window's).
+  function rejectProposal(stale){
+    if (stale===true || pendingStale()) app.pendingProposal = null; else setPending(null);
     var area = el('proposal-area');
     if (area) area.innerHTML = '';
   }
@@ -470,6 +500,7 @@
       var wasDue = ST.backupDue();
       ST.markBackup();
       R.renderBackup();
+      if (ST.vitals && ST.vitals.render) ST.vitals.render();      // its BACKUP line goes, whichever button
       R.showBackupSaved(wasDue);
       scheduleSave();
       if (typeof then==='function') then();
@@ -491,6 +522,7 @@
     app.trialConfirm = null;
     app.trialRemove = null;
     app.trialHide = null;
+    app.tallyAsk = null;
   }
   // A whole new state (a backup, a reset): drawn, caps quests brought up to
   // date with its wallet, and saved; the settings close on it.
@@ -834,20 +866,30 @@
     'main-checkin': function(btn, id){
       var m = findMain(id);
       if (!m || tooQuick(m)) return;
-      var result = checkIn(m);
-      if (result) lastTally[m.id] = Date.now();
-      if (result==='tally') tallied(m);
-      else if (result) afterCheck(btn);
+      if (ST.lastNight(m)){                  // after midnight, last night left short: which day?
+        app.tallyAsk = m.id;
+        renderQuests();
+        focusIn('[data-ask="'+m.id+'"]');
+        return;
+      }
+      tapFor(btn, m, false);
+    },
+    'main-tap-when': function(btn, id, key){
+      var m = findMain(id);
+      if (!m || app.tallyAsk!==id || tooQuick(m)) return;
+      app.tallyAsk = null;
+      if (!tapFor(btn, m, key==='night')) renderQuests();   // 4:00 passed meanwhile: as it is now
     },
     // A tap counted by mistake (a quest done several times a day): one less
-    // today, before the day counts.
+    // today, before the day counts. One at a time, like the ○.
     'main-untap': function(btn, id){
       var m = findMain(id);
-      if (!m || !ST.streakUntap(m)) return;
+      if (!m || tooQuick(m, lastUntap) || !ST.streakUntap(m)) return;
+      lastUntap[m.id] = Date.now();
       delete lastTally[m.id];                // the next tap is meant
       ST.storage.saveNow();
       renderQuests();
-      focusCheckIn(m);
+      focusIn('[data-tally="'+m.id+'"]');
     },
     // A main quest at 100% (its slider, or the wallet for a Caps goal): its
     // reward only with this tap.

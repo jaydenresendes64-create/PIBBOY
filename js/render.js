@@ -537,18 +537,25 @@
     // The day's taps as lights (one lit a tap), then the run on a line of its own.
     var pips = '';
     for (var i=0; i<per; i++) pips += '<span class="tally-pip'+(i<n ? ' on' : '')+'"></span>';
+    // After midnight with last night left short (ST.lastNight), a tap asks
+    // which day it's for (events.js main-checkin, app.tallyAsk).
+    var night = ST.lastNight(m), ask = night && app.tallyAsk===m.id;
     return '<div class="streak-row per-day">'+check+
-      (m.completed ? '' : '<span class="streak-tally'+(app.tallyBump===m.id ? ' bump' : '')+'">'+
+      (m.completed ? '' : '<span class="streak-tally'+(app.tallyBump===m.id ? ' bump' : '')+'" data-tally="'+attr(m.id)+'" tabindex="-1">'+
         '<span class="tally-pips" aria-hidden="true">'+pips+'</span><span class="tally-n">'+n+'/'+per+' today</span></span>')+
       (!done && n>0 ? '<button class="tally-undo" data-action="main-untap" data-id="'+attr(m.id)+'" aria-label="Take one back: '+name+'">&minus;1</button>' : '')+
+      (ask ? '<div class="tally-ask" data-ask="'+attr(m.id)+'" tabindex="-1"><span>Last night: '+night+'/'+per+'. This one is for</span>'+
+        '<button data-action="main-tap-when" data-id="'+attr(m.id)+'" data-key="night">Last night</button>'+
+        '<button data-action="main-tap-when" data-id="'+attr(m.id)+'" data-key="today">Today</button></div>' : '')+
       '<span class="row-break"></span>'+streak+
     '</div>';
   }
   // Under it. A missed day says the run starts again, and the best one stays
   // (the owner's call, 2026-12-09: never "streak reset").
   function streakNote(m){
-    var per = ST.perDay(m);
+    var per = ST.perDay(m), night = ST.lastNight(m);
     if (ST.checkedInToday(m)) return per>1 ? 'Today done, '+per+'/'+per : 'Checked in today';
+    if (night) return 'Last night '+night+'/'+per+', open until '+ST.VITALS_DAY_START+':00';
     if (m.streakDays>0 && ST.currentStreak(m)===0){
       var best = Math.max(num(m.bestStreak), num(m.streakDays));
       return 'New run today · best '+best+(best===1 ? ' day' : ' days');

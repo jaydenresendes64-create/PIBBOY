@@ -174,8 +174,12 @@ A streak quest completes with the check-in that reaches its target.
 the card shows five lights by its ○ and `3/5 today`: each tap lights one (no XP for it), and the
 fifth is the day's check-in, with the same reward as a once-a-day one; the run goes on its own line
 under it (`Day 2 / 7`). **−1** takes back a tap made by mistake, until the day counts. A quick double
-tap counts once. A day left short (4 of 5) doesn't count. After a missed day the card says
+tap counts once (on −1 too). A day left short (4 of 5) doesn't count. After a missed day the card says
 "New run today · best 6 days", never "streak reset".
+Past midnight, the evening isn't lost: until 4:00, if last night stayed short (4 of 5), the card says
+"Last night 4/5, open until 4:00" and a tap on ○ first asks **Last night** or **Today**. "Last night"
+finishes yesterday's count (its last tap is yesterday's check-in, and the run goes on); "Today"
+starts today's.
 
 In QUESTS, a tap on another ○ while a check plays waits its turn and is done right after (it used
 to be dropped without a word).
@@ -334,7 +338,7 @@ speaker" filter so they sound mechanical and lo-fi:
 | Sound | When |
 |---|---|
 | boot: relay click, rising whine, tube thunk, crackle into a hum | tapping the power-on screen |
-| tick: a dry knob detent | scrolling a list (one per row), moving the progress slider (every 10%) |
+| tick: a dry knob detent | scrolling a list (one per row), moving the progress slider (every 10%), a tap counted on a quest done several times a day |
 | press / tab | any button / switching tabs |
 | complete | a quest, bonus objective, daily quest or streak check-in |
 | level up / quest / discover / sold | the LEVEL UP, QUEST COMPLETED, DISCOVERED and SOLD banners |
@@ -568,7 +572,7 @@ app is used: a red ✗ next to a commit means a test failed. To try another time
   Zones: loaded from 100, heavy from 400, critical from 700, off the scale from 1000. Tap the meter to
   open its card in VITALS: the level, today's drain and dose, the counters, the RadAways and the last
   14 closes. (Until December 2026 the meter counted the days without a backup; that reminder is
-  Settings' line, the day's notice and the boot's BACKUP line.)
+  Settings' line, the day's notice, the boot's BACKUP line and VITALS' BACKUP line.)
 - **MAX HP** (VITALS, under the rad level; the boot shows it too): the rad level's long memory, a bar
   of 1000. Rads are these days; max HP is the years behind. A game number, not a medical measure. Enter
   the years once (for each counter: a usual day back then, and how long it went on): the bar starts from

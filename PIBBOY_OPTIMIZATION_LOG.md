@@ -2,6 +2,34 @@
 
 Newest first. Each entry: what changed, files, tests actually run.
 
+## 2026-12-09 — Repairs and quests done several times a day, after an independent review
+- The owner's ask: the four repairs from the audit, and a day-streak quest done several times a day
+  (they chose "5 taps a day"), so they can add their own quest once it's merged.
+- `js/events.js`: a tap in QUESTS during a check's animation waits its turn (`tapQueue`) instead of
+  being dropped. The LOG box is kept as typed (`status_terminal_log_draft`) and a waiting proposal
+  too (`status_terminal_log_pending`, checked again with `sanitizeProposal` when read back); Accept or
+  Reject forgets them; a proposal accepted or rejected in another window isn't paid twice
+  (`pendingStale()`). `js/vitals.js`: under NEXT, while a backup is due, **BACKUP: last one N days
+  ago** with **Back up** (the same `exportData()` as Settings).
+- `js/state.js`: `perDay` (2-10), today's `tally`, `streakTap()`, `streakUntap()`, `lastNight()`,
+  `bestStreak`; `DATA_SCHEMA` 4; `sanitizeImported()` keeps them in range. `js/render.js`: lights and
+  "3/5 today" by the ○, −1, the run on its own line, "New run today · best N days" after a missed
+  day, the add form's "times a day". `css/terminal.css`: lights, the count's one-shot pop, −1, the
+  question box, the BACKUP line.
+- Review (three reviewers and a verifier): 15 findings, 10 confirmed (about 8 issues), 3 refuted.
+  Fixed: a tap after midnight on a quest left at 4/5 the evening before started today instead of
+  finishing yesterday, and the run was lost; now, until 4:00, the ○ asks **Last night / Today**
+  (`lastNight()`, `streakTap(q, true)`, `main-tap-when`) and the run holds meanwhile
+  (`currentStreak()`). A quick double tap on −1 took back two; the focus after a counted tap went
+  back to the ○ (a held key would tap on) and now goes to the count; the LOG draft came back again
+  after the box was emptied by hand; a proposal rejected in one window cleared a newer one from
+  another; Export in Settings left VITALS' BACKUP line up.
+- Tests: `tests/perday.test.js` (15), `tests/repairs.test.js` (10), the full-state fixture in
+  `tests/sanitize.test.js`. Chromium at 375 px (Montréal time, clock at 1:30): the question, "Last
+  night" → Day 4 / 7 with one check-in, the next tap counts for today, no page error; before the
+  review: the form, 3 taps, a double tap, −1, 5/5, the BACKUP line, two fast daily taps, the LOG
+  draft and proposal after a reload. `node --test` → 441 pass (also `TZ=America/Toronto`).
+
 ## 2026-12-09 — The NEXT step, after an independent review
 - Three reviewers (correctness, the owner's experience, tests) and an adversarial verifier: 15
   findings, 6 confirmed by reproducing them, 9 refuted.
