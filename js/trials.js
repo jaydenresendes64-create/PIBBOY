@@ -2,7 +2,8 @@
  * TRIALS (VITALS → TRIALS) — physical tests to repeat about once a week,
  * like Fallout's trials: push-ups, a plank, squats in 60 seconds, 1 km, the
  * longest distance (typed in from Strava), and the player's own. Each card shows the record, the last result, the next
- * goal and the last results as bars; a trial not tried for a week is due.
+ * goal and the last results as bars; a trial not tried for a week is ready
+ * (shown "READY": the owner's word, 2026-12-09, less pressure than "due").
  *
  * Starting one opens its panel: a 3-2-1, then a stopwatch (a hold, a time)
  * or a 60-second countdown (the most reps in a set time), and a big tap
@@ -64,7 +65,7 @@
       '<div class="trial-head">'+
         '<span class="trial-name">'+escapeHtml(t.name)+'</span>'+
         '<span class="trial-stat" title="Trains '+escapeHtml(ST.STAT_LABELS[t.stat] || t.stat)+'">'+escapeHtml(t.stat)+'</span>'+
-        (due ? '<span class="trial-due">DUE</span>' : '')+
+        (due ? '<span class="trial-due">READY</span>' : '')+
         '<button class="remove-btn" data-trial="hide" data-id="'+attr(t.id)+'" aria-label="'+(t.custom ? 'Remove' : 'Hide')+' trial: '+escapeHtml(t.name)+'">&times;</button>'+
       '</div>'+
       '<div class="trial-what">'+escapeHtml(t.what)+'</div>'+

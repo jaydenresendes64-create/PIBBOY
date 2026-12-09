@@ -2,6 +2,40 @@
 
 Newest first. Each entry: what changed, files, tests actually run.
 
+## 2026-12-09 — The NEXT step, after an independent review
+- Three reviewers (correctness, the owner's experience, tests) and an adversarial verifier: 15
+  findings, 6 confirmed by reproducing them, 9 refuted.
+- Fixed: with Reduce Motion (the check has no animation, the line redrew at once), a quick double
+  tap on "Done ✓" ticked and paid the next daily too. `js/vitals.js`: one NEXT tick at a time
+  (`nextTicking`), the line kept for `NEXT_PAUSE_MS` (600) with Reduce Motion, the focus then on the
+  line (`tabindex="-1"`), not its new button. The check now pops on "Done ✓" too (`.vital-btn.check-pop`,
+  once, not looping) and the button keeps its width. After logging or folding the check-in the focus
+  goes to NEXT's button. README/HANDOFF: the last "DUE" lines say "ready".
+- Tests: a calm check-in (tension, craving, hunger at 0) isn't a low day; the ○ in QUESTS through
+  `tickDaily` (once, award(), toast, saved); "Done ✓" shows its toast; the Reduce Motion double tap
+  (fails on the previous code). Chromium: focus after logging on Done ✓, the pop mid-check, a real
+  double tap with reducedMotion ticks one daily; no page error. `node --test` → 416 pass.
+
+## 2026-12-09 — The NEXT step: a daily first, "Done ✓", no trial on a low day, "ready"
+- From the 2026-12-08 audit, the owner's choices: the dailies before the trials every day, a low day
+  at 3 or less, "ready" instead of "due". Before: `nextStep()` offered the first trial due before any
+  daily (five trials, each due a week after its last try: most mornings "Push-ups · trial due"),
+  whatever the check-in said (sleep 2 included), and a daily's **Go** only opened QUESTS.
+- `js/vitals.js`: `nextStep()` returns the daily left longest first; with every daily done, the
+  first ready trial, never on a `lowDay()` (today's logged check-in with sleep, energy or mood at or
+  under its insight.js LINES, 3). A daily's NEXT button is **Done ✓** (`next-done`); on a low day the
+  field report is one sentence. `js/events.js`: `tickDaily(btn, id, then)`, shared by the ○ in QUESTS
+  and Done ✓ (completeDaily → award(), toasts, saveNow, the check animation, then `then`).
+  "ready" in `js/trials.js` (card tag), `js/vitals.js` (chip, report, NEXT), `js/boot.js`.
+  `css/terminal.css`: the NEXT button stays on one line. No data change.
+- Tests: `tests/morning.test.js` (the order, the low-day threshold for each of sleep, energy, mood,
+  not tension; an unlogged check-in isn't low; the reports; Done ✓ ticks through award(), saves,
+  moves on, a second tap gives nothing), `tests/trials.test.js`, `tests/boot.test.js`; 6 of them fail
+  on the old code. `node --test` → 414 pass (UTC and Toronto). Chromium phone mode: sleep 2 →
+  "Low battery day…" and "NEXT: Move your body · Done ✓"; a tap → "+20 XP", ticked in QUESTS, NEXT on
+  the next daily; a usual day with every daily done → "Push-ups · trial ready · Go" → TRIALS with it
+  open; the chip "5 ready", the cards "READY"; no page error.
+
 ## 2026-10-23 — ITEMS: the books list shows the latest 10, then "10 more"
 - With a year of data the books list showed all 19 (1,100px); a few years make it a hundred. Like
   the MAP's places, the journal and the urge history, it now shows the latest 10, then "10 more (N

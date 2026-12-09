@@ -38,15 +38,28 @@
   }
   // After a check button (side quest, daily quest, bonus objective, streak
   // check-in) changed the state: save right away, but redraw only once the
-  // button's animation is over. Taps in the quest list wait until then.
-  function afterCheck(btn){
+  // button's animation is over (then `then`, if given). Taps in the quest
+  // list wait until then.
+  function afterCheck(btn, then){
     ST.storage.saveNow();
     checkPlaying = true;
     R.playCheck(btn, function(){
       checkPlaying = false;
       renderStatus();
       renderQuests();
+      if (then) then();
     });
+  }
+  // A daily quest ticked, from its ○ in QUESTS or VITALS' NEXT line: its
+  // reward through state.js (completeDaily: once a day), the toasts, saved at
+  // once; `then` runs once the check's animation is over. False when there
+  // was nothing to tick (done today already, or gone).
+  function tickDaily(btn, id, then){
+    var d = findQuest('daily', id), result = d && ST.completeDaily(d);
+    if (!result) return false;
+    showXp(result.xp, result.leveled, result.skillGains, result.trained);
+    afterCheck(btn, then);
+    return true;
   }
 
   // After the STATUS tab is redrawn, puts the keyboard focus back on the
@@ -728,10 +741,7 @@
       var q = findQuest('side', id);
       reward(btn, q && ST.completeSide(q));
     },
-    'daily-toggle': function(btn, id){
-      var d = findQuest('daily', id);
-      reward(btn, d && ST.completeDaily(d));
-    },
+    'daily-toggle': function(btn, id){ tickDaily(btn, id); },
     'bonus-toggle': function(btn, id){
       var owner = findMain(btn.getAttribute('data-quest'));
       var b = owner && (owner.bonus||[]).filter(function(x){ return x.id===id; })[0];
@@ -1008,5 +1018,5 @@
     });
   }
 
-  ST.events = { setup: setupEvents, adoptState: adoptState, commitEdits: commitEdits, syncCaps: syncCaps, checkBobbleheads: checkBobbleheads };
+  ST.events = { setup: setupEvents, adoptState: adoptState, commitEdits: commitEdits, syncCaps: syncCaps, checkBobbleheads: checkBobbleheads, tickDaily: tickDaily };
 })(window.StatusTerminal);

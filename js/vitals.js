@@ -13,9 +13,10 @@
  * a milestone, else the check-in (then the streak, in sight under the
  * field report, then the urge decoder). The sliders start from the last
  * check-in. Once logged, the check-in folds into one line, a field report
- * (fieldReport(), from the state) and the next step (nextStep(): a trial
- * due, else the daily quest left longest). Until it's logged, QUESTS,
- * ITEMS, MAP and LOG wait (Settings: Check-in first).
+ * (fieldReport(), from the state) and the next step (nextStep(): the daily
+ * quest left longest, ticked right there with "Done ✓"; with every daily
+ * done, a trial that's ready, never on a low day: lowDay()). Until it's
+ * logged, QUESTS, ITEMS, MAP and LOG wait (Settings: Check-in first).
  *
  * Under the chem-free streak, the player's own streaks (state.streaks: a
  * name they type, same milestones): a card each, "+ New streak" or its
@@ -531,7 +532,7 @@
     return '<div class="sub-tabs">'+
       '<button class="sub-tab'+(trials ? '' : ' active')+'" data-vital="view" data-key="checkin" aria-pressed="'+!trials+'">CHECK-IN</button>'+
       '<button class="sub-tab'+(trials ? ' active' : '')+'" data-vital="view" data-key="trials" aria-pressed="'+trials+'">TRIALS'+
-        (due ? '<span class="sub-count">'+due+' due</span>' : '')+'</button>'+
+        (due ? '<span class="sub-count">'+due+' ready</span>' : '')+'</button>'+
     '</div>';
   }
   var shownDay = null;          // the VITALS day on screen (it starts at 4:00, ST.vitalsDayStr)
@@ -593,15 +594,32 @@
         ? line.replace(/<\/p>$/, ' <button class="vital-btn quiet inline-go" data-vital="goto-urge">Decoder</button></p>') : line;
     }).join('')+'</div>';
   }
+  // A low day (2026-12-09, the owner's call): today's logged check-in has
+  // sleep, energy or mood at or under its line (insight.js LINES: 3). Then
+  // NEXT offers no trial and the field report says a daily is enough.
+  var LOW_KEYS = ['sleep', 'energy', 'mood'];
+  function lowDay(){
+    var e = ST.vitalsToday(false), lines = ST.insight && ST.insight.LINES;
+    if (!e || !e.logged) return false;
+    return LOW_KEYS.some(function(k){
+      var line = lines && lines[k] && lines[k].low!==undefined ? lines[k].low : 3;
+      return num(e[k])<=line;
+    });
+  }
   // Where the day stands, in one line, once the check-in is logged: the
-  // training, the dailies and trials left, the chem-free day.
+  // training, the dailies and trials left, the chem-free day. On a low day,
+  // only that one daily is enough (nothing else to count).
   function fieldReport(){
     var s = app.state, out = [];
-    out.push(trainText('INT')+'.');
     var daily = s.quests.daily, left = daily.filter(function(d){ return !ST.dailyDoneToday(d); }).length;
+    if (lowDay()){
+      return 'Low battery day: '+(!daily.length ? 'take it easy.' : left===daily.length ? 'one daily is enough.' :
+        'a daily done, that\u2019s enough.')+' The rest can wait.';
+    }
+    out.push(trainText('INT')+'.');
     if (daily.length) out.push(left ? left+' dail'+(left===1 ? 'y' : 'ies')+' left.' : 'Dailies done.');
     var due = ST.trialsDue ? ST.trialsDue() : 0;
-    if (due) out.push(plural(due, 'trial')+' due.');
+    if (due) out.push(plural(due, 'trial')+' ready.');
     var day = ST.cleanDay();
     if (day!==null){
       var next = ST.nextCleanMilestone();
@@ -610,16 +628,21 @@
     }
     return out.join(' ');
   }
-  // What to do next: a trial due (the first on the list), else the daily
-  // quest left longest (not done today); null for none.
+  var NEXT_PAUSE_MS = 600, nextTicking = false;   // the NEXT line's Done ✓ (ACTIONS['next-done'])
+  // What to do next, the easiest start first (2026-12-09, the owner's call):
+  // the daily quest left longest (not done today); with every daily done, a
+  // trial that's ready (the first on the list), but never on a low day; null
+  // for none.
   function nextStep(){
-    var t = ST.trialList ? ST.trialList().filter(function(x){ return ST.trialDue(x.id); })[0] : null;
-    if (t) return {kind:'trial', id:t.id, name:t.name};
     var left = app.state.quests.daily.filter(function(d){ return !ST.dailyDoneToday(d); });
-    if (!left.length) return null;
-    function age(d){ var n = ST.daysSince(d.lastDate); return n===null ? Infinity : n; }
-    var d = left.reduce(function(a, b){ return age(b)>age(a) ? b : a; });
-    return {kind:'daily', id:d.id, name:d.name || d.questName};
+    if (left.length){
+      var age = function(d){ var n = ST.daysSince(d.lastDate); return n===null ? Infinity : n; };
+      var d = left.reduce(function(a, b){ return age(b)>age(a) ? b : a; });
+      return {kind:'daily', id:d.id, name:d.name || d.questName};
+    }
+    if (lowDay()) return null;
+    var t = ST.trialList ? ST.trialList().filter(function(x){ return ST.trialDue(x.id); })[0] : null;
+    return t ? {kind:'trial', id:t.id, name:t.name} : null;
   }
 
   // ---------- the CHECK-IN view ----------
@@ -637,9 +660,11 @@
         '<div class="checkin-line">CHECK-IN · DONE ✓ · '+briefText(e)+'</div>'+
         readingsHtml()+
         '<p class="field-report"><span class="field-tag">FIELD REPORT //</span> '+escapeHtml(fieldReport())+'</p>'+
-        (step ? '<div class="next-step"><span class="next-text">NEXT: '+escapeHtml(step.name)+
-            ' <span class="next-kind">'+(step.kind==='trial' ? 'trial due' : 'daily')+'</span></span>'+
-            '<button class="vital-btn hot" data-vital="go" data-key="'+step.kind+'" data-id="'+escapeHtml(step.id)+'">Go</button></div>' : '')+
+        (step ? '<div class="next-step" tabindex="-1"><span class="next-text">NEXT: '+escapeHtml(step.name)+
+            ' <span class="next-kind">'+(step.kind==='trial' ? 'trial ready' : 'daily')+'</span></span>'+
+            (step.kind==='daily'
+              ? '<button class="vital-btn hot" data-vital="next-done" data-id="'+escapeHtml(step.id)+'" aria-label="Done: '+escapeHtml(step.name)+'">Done ✓</button>'
+              : '<button class="vital-btn hot" data-vital="go" data-key="'+step.kind+'" data-id="'+escapeHtml(step.id)+'">Go</button>')+'</div>' : '')+
         '<div class="vital-btns"><button class="vital-btn quiet" data-vital="checkin-edit">Edit check-in</button></div>'+
       '</div>';
     }
@@ -1058,12 +1083,31 @@
       sound('complete');
       showReward(r);
       app.vitalsEdit = false;
-      redraw('[data-vital="go"], [data-vital="checkin-edit"]');    // folded: the report, the next step
+      redraw('[data-vital="next-done"], [data-vital="go"], [data-vital="checkin-edit"]');    // folded: the report, the next step
       ST.render.renderStatus();
     },
     // The logged check-in, opened again to change it, and folded back.
     'checkin-edit': function(){ app.vitalsEdit = true; redraw('.vital-range'); },
-    'checkin-fold': function(){ app.vitalsEdit = false; redraw('[data-vital="checkin-edit"]'); },
+    'checkin-fold': function(){ app.vitalsEdit = false; redraw('[data-vital="next-done"], [data-vital="go"], [data-vital="checkin-edit"]'); },
+    // The next daily, ticked right on the NEXT line: as its ○ in QUESTS
+    // (events.js tickDaily: the reward, the toasts, saved), then the line
+    // moves on to the following one.
+    // One tick at a time: taps on NEXT wait until the line has moved on. With
+    // Reduce Motion the check has no animation, so the line stays as it is
+    // for NEXT_PAUSE_MS: a quick second tap lands on the daily just done
+    // (nothing to pay), never on the next one. The focus then goes to the
+    // line, not its new button, so a held key doesn't tick the next too.
+    'next-done': function(btn){
+      if (nextTicking || !ST.events || !ST.events.tickDaily) return;
+      nextTicking = true;
+      var ticked = ST.events.tickDaily(btn, btn.getAttribute('data-id'), function(){
+        setTimeout(function(){
+          nextTicking = false;
+          redraw('.next-step, [data-vital="checkin-edit"]');
+        }, ST.stayStill() ? NEXT_PAUSE_MS : 0);
+      });
+      if (!ticked) nextTicking = false;
+    },
     // The next step: the trial opened on TRIALS, or the QUESTS tab.
     'go': function(btn, key){
       if (key==='trial'){
@@ -1152,7 +1196,7 @@
   ST.vitals = {
     init: init, render: render, onTab: onTab, stop: stop, markTab: markTab, refreshIfNewDay: refreshIfNewDay,
     locked: locked, refuse: refuse, toggleLock: toggleLock,
-    order: order, fieldReport: fieldReport, nextStep: nextStep, readingsHtml: readingsHtml, showRad: showRad,
+    order: order, fieldReport: fieldReport, nextStep: nextStep, lowDay: lowDay, readingsHtml: readingsHtml, showRad: showRad,
     clockText: clockText, boxDate: boxDate, alertState: alertState
   };
 })(window.StatusTerminal);

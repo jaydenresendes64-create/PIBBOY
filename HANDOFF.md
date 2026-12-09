@@ -108,9 +108,9 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   reward's XP. `removeTrialResult()` keeps the XP (like books). `trialDue()` = never tried or last ≥ 7
   days; `trialGoal()` = best ±5% (at least 1 rep / 5 s). `parseTrialValue()` takes m:ss / h:mm:ss or
   plain numbers. Sanitize drops unknown trials and results < 1, caps values (9999 reps, 1 day).
-  vitals.js: `subTabsHtml()` (TRIALS shows "N due"), the tab key's light gets `trial` (timer running),
+  vitals.js: `subTabsHtml()` (TRIALS shows "N ready"), the tab key's light gets `trial` (timer running),
   the urge ticker/announce only count on the CHECK-IN view (`urgeShown`). render.js `showRecord()`
-  (NEW RECORD banner). Boot line `TRIALS ... N DUE THIS WEEK / ALL DONE THIS WEEK`.
+  (NEW RECORD banner). Boot line `TRIALS ... N READY THIS WEEK / ALL DONE THIS WEEK`.
   Tested in `tests/trials.test.js`; checked live with Playwright (timers, tap counter, confirm, reload).
   1 km + Strava (2026-10-10, owner: "open Strava and start the run"): trials.js shows, on the `km`
   trial's panel (not while its stopwatch runs), a link `shortcuts://run-shortcut?name=PIBBOY%20Run`
@@ -127,7 +127,7 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   still once a trial a day. Goal: 5% or 100 m further, to the next 100 m. The panel has no timer: the
   Strava shortcut button ("Start with Strava") and a km box. Own trials can use the kind too (a bike).
   No migrate: the shape is the same (a new kind and unit in the code; sanitize caps by unit). Tests in
-  `tests/trials.test.js` (parsing, XP, document, screen); `5 trials due` on a fresh save.
+  `tests/trials.test.js` (parsing, XP, document, screen); `5 ready` on a fresh save.
 - **Morning path (2026-10-10, from a Grok prompt the owner brought, reviewed against the code):** the
   app opens on VITALS (main.js; index.html shows #tab-vitals first). vitals.js `order()`: urge decoder
   first if `urges.active` or a craving ≥ 6 (today's logged check-in, else yesterday's: `lastCheckIn().ago===1`),
@@ -137,9 +137,16 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   (Lifetime keeps the total). state.js `lastCheckIn()` (latest logged entry before today + `ago`);
   `vitalsToday(true)` seeds the six levels from it (5 without one; pulse/counters start empty), and the
   sliders show the same before the first move. Logged → folded (`app.vitalsEdit` reopens it, session
-  only): one line, `fieldReport()` (sleep ≤ 3, craving ≥ 6, INT training, dailies left, trials due,
-  chem-free day like the boot line) and `nextStep()` (first trial due, else the daily with the oldest
-  lastDate, `go` → TRIALS with that trial open, or QUESTS). Check-in first: `locked(tab)` for
+  only): one line, `fieldReport()` (INT training, dailies left, trials ready, chem-free day like the
+  boot line) and `nextStep()`. Since 2026-12-09 (the owner's choices, after the 2026-12-08 audit): NEXT is
+  the daily with the oldest lastDate first, every day, with **Done ✓** (`next-done` → events.js
+  `tickDaily`, the same path as its ○ in QUESTS: completeDaily → award(), toasts, saveNow, the check
+  animation, then VITALS redrawn on the next one); with every daily done, the first trial that's
+  ready (`go` → TRIALS with it open), never on a **low day**: `lowDay()` = today's logged check-in
+  has sleep, energy or mood at or under its insight.js LINES (3). On a low day the field report is
+  one sentence ("Low battery day: one daily is enough. The rest can wait." / "a daily done, that's
+  enough." / "take it easy."). Trials are "ready" (not "due") in the UI: the sub-tab chip, the
+  card tag, the report, NEXT, the boot. Check-in first: `locked(tab)` for
   quests/items/map/log until today's check-in is logged; events.js refuses the tab tap with a notice;
   keys get `.locked` + aria-disabled in `markTab()`; device pref `status_terminal_checkin_first`
   ('0' = off), Settings → Morning. No new data, no new XP path. Changed from Grok's text: training is
