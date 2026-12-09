@@ -5,7 +5,7 @@ State as of PR #39 and its follow-ups (2026-10-22). Live: https://jaydenresendes
 `TZ=America/Toronto`; the suite also passes in 10 time zones). Random but repeatable tests:
 `tests/fuzz.test.js` (damaged backups), `tests/actions.test.js` (XP and levels always add up).
 `sw.js` VERSION: a hash of the app's
-files, written by `node tools/stamp-sw.js`; `DATA_SCHEMA` (js/state.js): 3.
+files, written by `node tools/stamp-sw.js`; `DATA_SCHEMA` (js/state.js): 4.
 
 ## 1. What it is
 
@@ -358,6 +358,20 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
 - QUESTS: several main quests (types **percent** slider, **streak** daily check-in, **caps** goal
   that follows the wallet; a percent or caps quest at 100% shows a **COMPLETE QUEST** button and only
   its tap pays, `mainReady()`), bonus objectives, side quests (XP + one skill +3)
+  **Streak quests done several times a day (owner's ask, 2026-12-09):** optional `perDay` (2 to
+  `PER_DAY_MAX` 10, the add form's "times a day"); state.js `streakTap()` adds to today's `tally`
+  (`{date, n}`, no reward) and the perDay-th tap is the day's `streakCheckIn()` (its reward through
+  `rewardCheckIn`/award(), as before); `tallyToday()`, `streakUntap()` (the card's −1, today's tally only,
+  never after the day counted); events.js drops a second tap within `TALLY_GAP_MS` (700) of the last
+  counted one. render.js `streakRowHtml()`: lights (`.tally-pip`) and "3/5 today" by the ○, the run on
+  its own line. `bestStreak` is kept on every check-in (older saves: their `streakDays`), and a missed
+  day's note is "New run today · best N days" (never "streak reset"). sanitize: perDay 2-10 or removed,
+  tally within the day's taps or removed, none of it on other quest types. `DATA_SCHEMA` 4 (an older
+  version would check such a quest in with one tap). Tested in `tests/perday.test.js`.
+  **Taps wait their turn (2026-12-09):** a tap in QUESTS while a check plays used to be dropped;
+  events.js now queues it (`tapQueue`, keyed by the button's data attributes) and runs it once the
+  list is drawn again, on the button as drawn then (gone or greyed: nothing); the playing button or
+  one already waiting, tapped again, is a double tap. Tested in `tests/repairs.test.js`.
   and daily quests (XP), quest names
   (tap to rename), completion animation + banners, confirmations before removing.
 - ITEMS: categories SELL ("THINGS TO SELL", price + Sold → CASH + 25 XP + journal line), APPAREL,
@@ -372,7 +386,12 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   City diamonds and pin dots are DOM markers sized by zoom: `places.js markerScale()` (0.4 at zoom ≤3,
   1 at 9 ≈ the Montréal opening view, 1.2 at ≥14) → one `--mk-scale` CSS variable on the map, set by
   map.js `scaleMarks()` on `zoom`; the 44 px tap area never shrinks; the open place keeps ≥1.
-- LOG: journal → proposal (XP + skills only, never SPECIAL) → Accept/Reject.
+- LOG: journal → proposal (XP + skills only, never SPECIAL) → Accept/Reject. Since 2026-12-09 nothing
+  typed is lost: events.js keeps the box as it's typed (localStorage `status_terminal_log_draft`) and
+  a proposal waiting for Accept/Reject with its text (`status_terminal_log_pending`, read back through
+  ai.js `sanitizeProposal`); `restoreJournal()` (called by render.js `renderLog`) puts them back after
+  iOS closed the app; Accept/Reject (`setPending(null)`) and a replaced state forget the proposal. Not
+  in the state, so not in backups. Tested in `tests/repairs.test.js`.
 - Look & feel: CRT vignette/flicker, scanlines, bezel with rounded corners (+ screws ≥600px), glass
   glare, physical tab keys, recessed panels, faint "PIBBOY 3000" plate, animated mascot (the
   owner's own cartoon since 2026-09-27; stepped Vault-Boy-style gestures per tab; MAP = "scout"),
@@ -601,7 +620,9 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
 - Sounds: boot, tick (scroll/slider), press, tab, complete, levelUp, quest, discover, sold, error,
   step (skill ±), mapSelect; power-on screen; Settings panel (⚙ in the topbar): 3D tilt, Power-on, Sound, Custom sounds, backup/import/reset, credits.
 - Data safety: dual storage, backups with dated file names (share sheet on phones), a "Last backup"
-  Settings line + a once-a-day notice when one is due (`lastBackup`, `backupDue()`), cross-tab conflict
+  Settings line + a once-a-day notice when one is due (`lastBackup`, `backupDue()`), and since
+  2026-12-09 a VITALS line under NEXT while one is due (vitals.js `backupHtml()`, its **Back up** calls
+  events.js `exportData(then)`; the line goes once the file is handed over), cross-tab conflict
   handling, CSP. RADS meter in the header: the backup reminder until 2026-12 (40 rads a day since
   `lastBackup`, tap = export), the rad level since (see "Rad level" above). Live ONLINE/OFFLINE topbar (main.js). RobCo boot once a day after power-on
   (boot.js, `lines()` tested); weather from Open-Meteo for Montréal (weather.js, CSP + credit in Settings).

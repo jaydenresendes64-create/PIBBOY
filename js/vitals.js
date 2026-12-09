@@ -645,6 +645,16 @@
     return t ? {kind:'trial', id:t.id, name:t.name} : null;
   }
 
+  // A backup due (state.js backupDue: every BACKUP_DUE_DAYS, everything lives
+  // on this phone): a line under NEXT with its button, until one is made.
+  // One tap hands the file over (events.js exportData), like Settings' Export.
+  function backupHtml(){
+    if (!ST.backupDue || !ST.backupDue()) return '';
+    var d = ST.backupDays();
+    return '<div class="backup-step"><span class="next-text">BACKUP: '+(d===null ? 'none yet' : 'last one '+plural(d, 'day')+' ago')+
+      '</span><button class="vital-btn" data-vital="backup">Back up</button></div>';
+  }
+
   // ---------- the CHECK-IN view ----------
   function checkInViewHtml(){
     var cards = {urge:urgeCardHtml, streak:function(){ return streakCardHtml()+ownStreaksHtml(); }, checkin:function(){ return checkInCardHtml()+radCardHtml()+hpCardHtml(); }};
@@ -665,6 +675,7 @@
             (step.kind==='daily'
               ? '<button class="vital-btn hot" data-vital="next-done" data-id="'+escapeHtml(step.id)+'" aria-label="Done: '+escapeHtml(step.name)+'">Done ✓</button>'
               : '<button class="vital-btn hot" data-vital="go" data-key="'+step.kind+'" data-id="'+escapeHtml(step.id)+'">Go</button>')+'</div>' : '')+
+        backupHtml()+
         '<div class="vital-btns"><button class="vital-btn quiet" data-vital="checkin-edit">Edit check-in</button></div>'+
       '</div>';
     }
@@ -1107,6 +1118,10 @@
         }, ST.stayStill() ? NEXT_PAUSE_MS : 0);
       });
       if (!ticked) nextTicking = false;
+    },
+    // The backup line's button: the file handed over, then the line is gone.
+    'backup': function(){
+      if (ST.events && ST.events.exportData) ST.events.exportData(function(){ redraw('[data-vital="checkin-edit"]'); });
     },
     // The next step: the trial opened on TRIALS, or the QUESTS tab.
     'go': function(btn, key){

@@ -522,19 +522,38 @@
   }
 
   // A streak quest's progress: "Day 3 / 7", and a check-in button usable once a day.
+  // Done several times a day (perDay): "Today 3/5" too, the ○ adds one each
+  // tap (the last one is the day's check-in), and −1 takes a mistaken tap
+  // back. app.tallyBump: the quest whose count just went up (a short pop).
   function streakRowHtml(m){
     var days = num(ST.currentStreak(m)), target = num(m.streakTarget);
     var done = m.completed || ST.checkedInToday(m);
-    return '<div class="streak-row">'+
-      '<button class="complete-btn'+(done?' done':'')+'" data-action="main-checkin" data-id="'+attr(m.id)+'" '+(done?'disabled':'')+' aria-label="Check in for today: '+about(m.questName, m.title)+'">'+(done?'&#10003;':'&#9675;')+'</button>'+
-      '<span class="streak-days">Day '+days+' / '+target+'</span>'+
-      '<div class="streak-bar"><div class="streak-fill" style="width:'+(target ? clamp(days/target*100,0,100) : 0)+'%"></div></div>'+
+    var per = ST.perDay(m), n = ST.tallyToday(m), name = about(m.questName, m.title);
+    var label = per>1 && !done ? 'One more for today, '+(n+1)+' of '+per+': ' : 'Check in for today: ';
+    var check = '<button class="complete-btn'+(done?' done':'')+'" data-action="main-checkin" data-id="'+attr(m.id)+'" '+(done?'disabled':'')+' aria-label="'+label+name+'">'+(done?'&#10003;':'&#9675;')+'</button>';
+    var streak = '<span class="streak-days">Day '+days+' / '+target+'</span>'+
+      '<div class="streak-bar"><div class="streak-fill" style="width:'+(target ? clamp(days/target*100,0,100) : 0)+'%"></div></div>';
+    if (per<2) return '<div class="streak-row">'+check+streak+'</div>';
+    // The day's taps as lights (one lit a tap), then the run on a line of its own.
+    var pips = '';
+    for (var i=0; i<per; i++) pips += '<span class="tally-pip'+(i<n ? ' on' : '')+'"></span>';
+    return '<div class="streak-row per-day">'+check+
+      (m.completed ? '' : '<span class="streak-tally'+(app.tallyBump===m.id ? ' bump' : '')+'">'+
+        '<span class="tally-pips" aria-hidden="true">'+pips+'</span><span class="tally-n">'+n+'/'+per+' today</span></span>')+
+      (!done && n>0 ? '<button class="tally-undo" data-action="main-untap" data-id="'+attr(m.id)+'" aria-label="Take one back: '+name+'">&minus;1</button>' : '')+
+      '<span class="row-break"></span>'+streak+
     '</div>';
   }
+  // Under it. A missed day says the run starts again, and the best one stays
+  // (the owner's call, 2026-12-09: never "streak reset").
   function streakNote(m){
-    if (ST.checkedInToday(m)) return 'Checked in today';
-    if (m.streakDays>0 && ST.currentStreak(m)===0) return 'Missed a day, streak reset';
-    return 'Check in once a day';
+    var per = ST.perDay(m);
+    if (ST.checkedInToday(m)) return per>1 ? 'Today done, '+per+'/'+per : 'Checked in today';
+    if (m.streakDays>0 && ST.currentStreak(m)===0){
+      var best = Math.max(num(m.bestStreak), num(m.streakDays));
+      return 'New run today · best '+best+(best===1 ? ' day' : ' days');
+    }
+    return per>1 ? per+' times a day · tap after each' : 'Check in once a day';
   }
 
   // A caps quest's progress: the wallet's CAPS against the target, filling
@@ -671,6 +690,9 @@
       '<label class="days-field" id="new-main-days-field" hidden>'+
         '<input inputmode="numeric" type="number" id="new-main-days" value="7" min="1" max="'+ST.STREAK_MAX_DAYS+'" aria-label="Target days"><span>days</span>'+
       '</label>'+
+      '<label class="days-field" id="new-main-perday-field" hidden>'+
+        '<input inputmode="numeric" type="number" id="new-main-perday" value="1" min="1" max="'+ST.PER_DAY_MAX+'" aria-label="Times a day"><span>times a day</span>'+
+      '</label>'+
       '<button id="add-main-btn">Add</button>');
 
     html += '<div class="panel-title">Side Quests</div>';
@@ -724,7 +746,9 @@
 
     var tab = el('tab-quests');
     keepTyped(tab, function(){ tab.innerHTML = html; });
+    app.tallyBump = null;                       // its pop plays once
     el('new-main-days-field').hidden = el('new-main-type').value!=='streak';
+    el('new-main-perday-field').hidden = el('new-main-type').value!=='streak';
     el('new-main-caps-field').hidden = el('new-main-type').value!=='caps';
     el('new-main-places-field').hidden = el('new-main-type').value!=='places';
   }
@@ -919,6 +943,7 @@
     html += '</div>';
     var tab = el('tab-log');
     keepTyped(tab, function(){ tab.innerHTML = html; });
+    if (ST.events && ST.events.restoreJournal) ST.events.restoreJournal();   // the draft, the waiting proposal
     if (ST.holotapes) ST.holotapes.render();
   }
 

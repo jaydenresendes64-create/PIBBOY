@@ -161,7 +161,7 @@ are dim outlines. Tap one to see what it is and when it was found; the ones stil
 how to find them. A save from before them finds the ones it already earned, all at once.
 
 Main quests track their progress four ways: a **percentage** slider, a **day streak** (one check-in a
-day; missing a day starts it over), a **Caps goal**: the bar follows the wallet by itself (`1.50 / 5 CAPS`)
+day, or several taps a day, see below; a missed day starts a new run, and the best one is kept), a **Caps goal**: the bar follows the wallet by itself (`1.50 / 5 CAPS`)
 up to the target, or **Places to reveal**: the bar follows the cities and regions on your MAP, anywhere
 or in one country (`2 / 5 PLACES`, "Follows your MAP, in Morocco"); a place removed counts no more until
 the quest is done. A quest saved before Caps goals existed whose objective is a Caps amount ("Obtain 5
@@ -169,6 +169,16 @@ Caps") switches to one automatically, once. A percentage, Caps or Places quest a
 itself: a **COMPLETE QUEST · +XP** button appears, and its tap pays the reward. A slip of the finger on
 the slider, or a typo in the wallet, pays nothing (slide back, or fix the wallet, and the button goes).
 A streak quest completes with the check-in that reaches its target.
+
+**Several times a day** (a day streak): the add form's **times a day** (1 to 10, 1 by default). At 5,
+the card shows five lights by its ○ and `3/5 today`: each tap lights one (no XP for it), and the
+fifth is the day's check-in, with the same reward as a once-a-day one; the run goes on its own line
+under it (`Day 2 / 7`). **−1** takes back a tap made by mistake, until the day counts. A quick double
+tap counts once. A day left short (4 of 5) doesn't count. After a missed day the card says
+"New run today · best 6 days", never "streak reset".
+
+In QUESTS, a tap on another ○ while a check plays waits its turn and is done right after (it used
+to be dropped without a word).
 
 Side quests can raise a skill too: **+3** of the skill picked when adding one (the first four: KNOWLEDGE,
 FINANCE, SURVIVAL, MUSIC), given once with the XP. Daily quests give XP only (and can train a
@@ -541,7 +551,12 @@ app is used: a red ✗ next to a commit means a test failed. To try another time
 - **Backups on iPhone:** Export backup opens the share sheet (Save to Files, iCloud Drive, AirDrop...),
   since a Home Screen app can't download a file; on a computer it downloads. Settings show the
   last one ("Last backup: 3 days ago", marked ▲ when it's been 14 days or more, or never with
-  progress to lose), and a notice says so once a day while one is due, with a blip.
+  progress to lose), and a notice says so once a day while one is due, with a blip. While one is
+  due, VITALS also has a line under NEXT once the check-in is logged, **BACKUP: last one 23 days
+  ago** with its **Back up** button: one tap opens the same share sheet, and the line goes.
+- **Nothing typed is lost:** the journal box (LOG) is kept as you type, and a proposal waiting for
+  Accept or Reject too, on this device only (not in backups). If iOS closes the app, both are back
+  when it opens again; Accept or Reject forgets them.
   Everything lives on the phone: a backup file is the only other copy.
 - **RADS** (beside the XP, in the header): the **rad level**, an estimate of what the day's counters
   add up to. A game number, not a medical measure. Set your usual day once in VITALS (a count for each
