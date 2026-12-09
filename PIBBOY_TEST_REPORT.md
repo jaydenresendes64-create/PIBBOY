@@ -4,6 +4,9 @@ Only results actually run are listed. Command: `node --test` (Node's built-in ru
 
 | Date | Scope | Result |
 |------|-------|--------|
+| 2026-12-09 | Full suite after the review fixes (last night / today, −1 double tap, focus, LOG windows) | 441 pass, 0 fail (also `TZ=America/Toronto`) |
+| 2026-12-09 | Chromium 375 px, Montréal time at 1:30: a quest left at 4/5, the question, "Last night", then a tap for today | Day 3 → 4 / 7, one check-in, then 1/5 today; no page errors, no sideways scroll |
+| 2026-12-09 | Chromium 375 px: the add form at 5 a day, 3 taps, a real double tap, −1, 5/5, a missed day's note, VITALS' BACKUP line, two fast daily taps, LOG draft and proposal after a reload | as intended, no page errors |
 | 2026-12-09 | Full suite after the review fixes (double tap with Reduce Motion, QUESTS ○ test) | 416 pass, 0 fail (also `TZ=America/Toronto`) |
 | 2026-12-09 | Chromium: focus after logging, the pop on Done ✓, a real double tap with reduced motion | one daily ticked, no page errors |
 | 2026-12-09 | Full suite after the NEXT step change | 414 pass, 0 fail (also `TZ=America/Toronto`) |

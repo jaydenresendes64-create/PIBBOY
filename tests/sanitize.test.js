@@ -19,7 +19,10 @@ function fullState() {
   s.stats = { STR: 10, END: 0, CHA: 4, INT: 5, AGI: 2 };
   s.skills.CONCENTRATION = 100; s.skills.KNOWLEDGE = 0;
   s.quests.mains.push({ id: 'xstreak1', questName: 'Iron Will', title: 'Train daily', progressType: 'streak', progress: 0, xp: 800,
-    completed: false, skillGains: [{ skill: 'SURVIVAL', amount: 3 }], bonus: [], streakTarget: 30, streakDays: 12, lastCheckIn: '2026-9-23' });
+    completed: false, skillGains: [{ skill: 'SURVIVAL', amount: 3 }], bonus: [], streakTarget: 30, streakDays: 12, lastCheckIn: '2026-9-23', bestStreak: 15 });
+  s.quests.mains.push({ id: 'xfive', questName: 'Five a day', title: 'Five times a day', progressType: 'streak', progress: 0, xp: 1000,
+    completed: false, skillGains: [], bonus: [], streakTarget: 7, streakDays: 2, lastCheckIn: '2026-9-23', bestStreak: 2,
+    perDay: 5, tally: { date: '2026-9-24', n: 3 } });
   s.quests.mains.push({ id: 'xdone', questName: '', title: 'Old', progressType: 'percent', progress: 100, xp: 50, completed: true, skillGains: [], bonus: [] });
   s.quests.side[0].done = true;
   s.quests.side.push({ id: 'xlong', questName: 'Q'.repeat(60), name: 'objective '.repeat(80), xp: 500, done: false,

@@ -8,7 +8,7 @@
  *   level: number, xp: number, xpToNext: number, lifetimeXp: number,
  *   lifetimeLogEntries: number,             // every accepted entry, even past the LOG_MAX (200) kept in `log`
  *   capsQuestsLinked: true,                 // linkCapsQuests() has run on this document (see migrate())
- *   lastBackup: 'YYYY-M-D'|null,            // the day of the last Export backup (Settings, the notice)
+ *   lastBackup: 'YYYY-M-D'|null,            // the day of the last Export backup (Settings, the notice, VITALS)
  *   unspentSpecialPoints: number,           // level-up points not yet placed
  *   perks: { [perk id]: rank(1-ranks) },    // the perks taken (PERKS); older saves: see migrate()
  *   unspentPerkPoints: number,              // a perk point comes with each level-up too
@@ -119,7 +119,11 @@
  *   // streak quests only: a check-in a day; reaching streakTarget completes it
  *   streakTarget: number(1-STREAK_MAX_DAYS),
  *   streakDays: number,                            // days in a row, up to lastCheckIn...
- *   lastCheckIn: 'YYYY-M-D'|null                   // ...kept only while that is today or yesterday
+ *   lastCheckIn: 'YYYY-M-D'|null,                  // ...kept only while that is today or yesterday
+ *   bestStreak: number(0-STREAK_MAX_DAYS),         // the longest run so far (older saves: streakDays)
+ *   perDay?: number(2-PER_DAY_MAX),                // done several times a day: the day's check-in is
+ *   tally?: { date:'YYYY-M-D', n: number(1-perDay-1) }   // its perDay-th tap; tally: the taps so far
+ *                                                  // today (streakTap). Without perDay: once a day
  * }
  * SkillGain { skill: one of SKILL_KEYS, amount: number }
  *
@@ -184,6 +188,7 @@
   var SIDE_SKILL_GAIN = 3;      // the skill points a side quest gives (its skill picked when added)
   var QUEST_NAME_MAX = 60;
   var STREAK_MAX_DAYS = 1000;
+  var PER_DAY_MAX = 10;         // a streak quest done several times a day: at most this many
   var LOG_MAX = 200;
   // The MAP tab (see "map" above).
   var CITY_RADIUS_MIN = 1000, CITY_RADIUS_MAX = 30000;
@@ -191,7 +196,9 @@
   // The saved data's format (storage.js stamps every copy with it). Raise it
   // by one whenever a version saves fields an older version would drop:
   // an older version then stops saving instead of writing over them.
-  var DATA_SCHEMA = 3;
+  // 4 (2026-12-09): streak quests done several times a day (perDay, tally),
+  // which an older version would check in with one tap.
+  var DATA_SCHEMA = 4;
   var PIN_RADIUS_MIN = 100, PIN_RADIUS_MAX = 5000;
   var PLACE_NAME_MAX = 80, PLACE_NOTE_MAX = 500;
   var ROUTE_NAME_MAX = 120, ROUTE_STOPS_MAX = 25, ROUTE_PATH_MAX = 200000;
@@ -718,11 +725,12 @@
   function checkedInToday(q){ return doneToday(q.lastCheckIn); }
   // The streak as it stands today: a missed day resets it to 0 (as soon as
   // the app is opened, not only at the next check-in). A completed quest
-  // keeps the streak it finished with.
+  // keeps the streak it finished with. While last night is still open
+  // (lastNight(): before 4:00, its taps short) the run shows as it was.
   function currentStreak(q){
     if (q.completed) return q.streakDays||0;
     var d = daysSince(q.lastCheckIn);
-    return d!==null && d<=1 ? (q.streakDays||0) : 0;
+    return d!==null && (d<=1 || (d===2 && lastNight(q)>0)) ? (q.streakDays||0) : 0;
   }
   // Today's check-in: days in a row add up; after a missed day the streak
   // starts again at 1. Returns false when there's nothing to do (checked in
@@ -730,9 +738,62 @@
   // caller then completes the quest), true otherwise.
   function streakCheckIn(q){
     if (q.completed || checkedInToday(q)) return false;
-    q.streakDays = currentStreak(q) + 1;
+    var d = daysSince(q.lastCheckIn);                   // the run goes on from yesterday only
+    q.streakDays = (d!==null && d<=1 ? (q.streakDays||0) : 0) + 1;
     q.lastCheckIn = todayStr();
+    q.bestStreak = Math.max(num(q.bestStreak, 0), q.streakDays);
+    delete q.tally;
     return q.streakDays>=q.streakTarget ? 'target' : true;
+  }
+  // A streak quest done several times a day (the owner's ask, 2026-12-09):
+  // `perDay` taps, and the day counts (streakCheckIn) at the last one. Each
+  // tap before it only adds to the day's tally; a tally from another day is
+  // 0. Without perDay: 1, once a day as before.
+  function perDay(q){ return clamp(Math.round(num(q && q.perDay, 1)), 1, PER_DAY_MAX); }
+  function tallyToday(q){
+    if (checkedInToday(q)) return perDay(q);
+    var t = q.tally;
+    return t && typeof t==='object' && doneToday(t.date) ? clamp(Math.round(num(t.n, 0)), 0, perDay(q)-1) : 0;
+  }
+  // Last night still open: after midnight and before VITALS_DAY_START
+  // (4:00), yesterday's taps left short (not checked in). The day's last one
+  // can come after midnight (the owner's 5 a day, 2026-12-09), and a first
+  // one before 4:00 can be the new day's: the tap then asks which (events.js).
+  // Yesterday's taps so far, or 0 when there's nothing to ask.
+  function lastNight(q){
+    if (perDay(q)<2 || q.completed || new Date().getHours()>=VITALS_DAY_START) return 0;
+    var t = q.tally;
+    if (!t || typeof t!=='object' || daysSince(t.date)!==1 || daysSince(q.lastCheckIn)===1) return 0;
+    return clamp(Math.round(num(t.n, 0)), 0, perDay(q)-1);
+  }
+  // A tap on its ○: 'tally' when the day still needs more, else what
+  // streakCheckIn returns (false: nothing to do, done today or completed).
+  // forLastNight (lastNight() open): the tap is yesterday's, and its last
+  // one checks yesterday in, the run going on from the day before.
+  function streakTap(q, forLastNight){
+    if (q.completed || checkedInToday(q)) return false;
+    if (forLastNight){
+      var before = lastNight(q);
+      if (!before) return false;
+      if (before+1<perDay(q)){ q.tally = {date:q.tally.date, n:before+1}; return 'tally'; }
+      q.streakDays = daysSince(q.lastCheckIn)===2 ? (q.streakDays||0)+1 : 1;
+      q.lastCheckIn = q.tally.date;
+      q.bestStreak = Math.max(num(q.bestStreak, 0), q.streakDays);
+      delete q.tally;
+      return q.streakDays>=q.streakTarget ? 'target' : true;
+    }
+    var n = tallyToday(q)+1;
+    if (n<perDay(q)){ q.tally = {date:todayStr(), n:n}; return 'tally'; }
+    return streakCheckIn(q);
+  }
+  // A tap made by mistake, taken back: only today's tally, before the day
+  // counts (a check-in, and its reward, stay). False when there's none.
+  function streakUntap(q){
+    if (q.completed || checkedInToday(q)) return false;
+    var n = tallyToday(q);
+    if (n<=0) return false;
+    if (n>1) q.tally = {date:q.tally.date, n:n-1}; else delete q.tally;
+    return true;
   }
 
   // ---------- the history: what happened, as events ----------
@@ -2058,6 +2119,16 @@
         m.streakTarget = clamp(Math.round(num(m.streakTarget, 7)), 1, STREAK_MAX_DAYS);
         m.streakDays = clamp(Math.round(num(m.streakDays, 0)), 0, m.streakTarget);
         m.lastCheckIn = normalizeDate(m.lastCheckIn);
+        // The best run: at least the one it holds (saves from before it).
+        m.bestStreak = clamp(Math.round(Math.max(num(m.bestStreak, 0), m.streakDays)), 0, STREAK_MAX_DAYS);
+        var per = Math.round(num(m.perDay, 1));
+        if (per>1) m.perDay = Math.min(per, PER_DAY_MAX); else delete m.perDay;
+        var tally = m.tally && typeof m.tally==='object' ? m.tally : {};
+        var tallyDate = normalizeDate(tally.date), tallyN = Math.round(num(tally.n, 0));
+        if (m.perDay && tallyDate && tallyN>0) m.tally = {date:tallyDate, n:Math.min(tallyN, m.perDay-1)};
+        else delete m.tally;
+      } else {
+        delete m.bestStreak; delete m.perDay; delete m.tally;
       }
       m.xp = Math.max(0, num(m.xp, 0));
       m.completed = m.completed===true;
@@ -2387,6 +2458,7 @@
   ST.CAD_PER_CAP = CAD_PER_CAP;
   ST.QUEST_NAME_MAX = QUEST_NAME_MAX;
   ST.STREAK_MAX_DAYS = STREAK_MAX_DAYS;
+  ST.PER_DAY_MAX = PER_DAY_MAX;
   ST.CITY_RADIUS_MIN = CITY_RADIUS_MIN;
   ST.CITY_RADIUS_MAX = CITY_RADIUS_MAX;
   ST.PIN_RADIUS_MIN = PIN_RADIUS_MIN;
@@ -2551,6 +2623,11 @@
   ST.checkedInToday = checkedInToday;
   ST.currentStreak = currentStreak;
   ST.streakCheckIn = streakCheckIn;
+  ST.perDay = perDay;
+  ST.tallyToday = tallyToday;
+  ST.streakTap = streakTap;
+  ST.lastNight = lastNight;
+  ST.streakUntap = streakUntap;
   ST.grantSkill = grantSkill;
   ST.skillSources = skillSources;
   ST.skillSourcesAll = skillSourcesAll;
