@@ -426,7 +426,8 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   its lane), and asserts the boot with the weight is never more than 0.2% of his height above the
   gauge (actual: 0.00% for both). `--vb-span` (0.68 / 0.58 frame heights: 68px) is how far he goes;
   placeWalker shortens his steps with `--vb-swing` (legs and track scale together) only when the
-  free stretch is shorter (under ~390px wide; there the boots can be up to ~1px off). The CSS is
+  free stretch is shorter (under ~390px wide; there the boots can be up to ~1px off; that is the
+  walk in parts, levels 20 and up: the drawn walk of levels 1-19 slides there, see §6). The CSS is
   ~290 KB (39 KB gzipped), mostly the leg keyframes. **The 3D gauge:** `.xp-gauge` wraps `.xp-top`
   (a plane `perspective(240px) rotateX(65deg)` above the bar, ~10px deep, its far edge shorter so the
   ends slope like bevels, showing the fill too: `#hdr-xp-top`) and `.xp-bar-outer` (the front face,
@@ -584,7 +585,8 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   the page as level 5, ground on his `--vb-feet`, belt over his, the same distance on the page at
   every key.
   **Level 10 walks with drawings too (2026-12-10; the owner doesn't want to animate him themselves,
-  from level 1 to 10, and approved the whole plan: "Oui, fais tout"):** no new drawing and no Gemini:
+  from level 1 to 10, and approved the whole plan: "Oui, fais tout"; only this step of the plan was
+  built, the rest is listed in §7):** no new drawing and no Gemini:
   `vaultboy-walk.py` puts lvl10.png's sunglasses on level 5's 23 drawings (`DRESSED = {'10': '05'}`)
   before anything else is done to them, and writes `images/vaultboy/walk-lvl10.png` (same size,
   places, steps and cut-out as walk-lvl05.png, which comes out byte for byte the same; the tool
@@ -596,7 +598,8 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   similarity from lvl05.png's irises to its own; a head turned three-quarters (the walk and turn
   cells 0-2: cell 2 still faces right, so it's done this way too) gets each part where it would be:
   the near lens a little wider (`NEAR` 1.1), the bridge on his nose, the far lens squeezed between
-  the bridge and his face's edge (hidden left of the nose line below the bridge), the near temple
+  the bridge and his face's edge (meant: its inner corner hidden left of the nose line below the
+  bridge; known bug, §6: the mask is on the wrong side and cuts the lens's lower half), the near temple
   (lvl10.png's, turned round) from the near lens back to his ear. The size is the mean of the eye
   distance and the head's height (hair top to eyes) against lvl05.png's. The turn's last drawing
   has them placed by lvl05.png's irises brought back into the drawing as the strip lays it (its
@@ -715,9 +718,11 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   - Tests: `fuzz` (damaged backups), `actions` (random play: XP and levels add up), CI also on
     Montréal's clock. Measured and left as is: the Vault Boy's walk in parts from level 20 (Chromium
     recomputes styles each frame while he walks; see the optimization log). Level 10 walks with
-    drawings since 2026-12-10, so it no longer does (CDP metrics, processor slowed 4 times, the
-    header on show: level 10 about 1 ms of work a second and no style recompute, like level 5;
-    level 20 about 83 ms a second, 58 of them style).
+    drawings since 2026-12-10, so it no longer does. Measured 2026-12-10 (the first 4 s after a cold
+    open with the level saved, tools/perf-check.js settings: 390×844, processor slowed 4 times, 3
+    opens): level 10 busy about 1240 → 390 ms, style about 660 → 60 ms, now like level 5 (360 / 56);
+    level 20 about 1140 / 610. Sitting still with the header on show (11 s after the opening),
+    every level is 1-3 ms of work a second, before and after: the gain is in the opening.
 
 ## 4. Important design decisions
 
@@ -815,6 +820,18 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   with WEBGL_lose_context, 2026-10-22).
 - Custom sounds and 3D tilt choice are per device/origin; on iPhone the Home Screen app and Safari
   have separate storage.
+- The Vault Boy's drawn walk (levels 1-19) slides on narrow screens: placeWalker's `--vb-swing`
+  shortens only his track there, the drawn steps stay as long, so his boots slide back
+  (1 − swing) × his stride each walk. Measured 2026-12-10 (Chromium, level 10): about 5 px at
+  365 px wide, 10 px at 340-360, 30 px at 320; none from 375 up. Level 2 (wider frame) has swing
+  0.917 at 375 (about 5 px). Before 2026-12-10, level 10 walked in parts there (boots within ~1 px).
+- Level 10's walk-lvl10.png (2026-12-10): on the 19 drawings turned three-quarters (walk 0-15,
+  turn 0-2), the far lens's lower half is missing. In `tools/vaultboy-walk.py` `dressed()`, the
+  `behind` test (`… > 0`) is true on our right of the nose line (y points down), so it clears the
+  lens itself instead of its inner corner. The test (`changed > 500` px a drawing) doesn't see it.
+- Level 2: at each hand-over between the drawings and the parts (1.855 s, 6.915 s, and the loop's
+  end), the drawn face changes to the parts' face in one frame (outline IoU 0.936; between two
+  standing frames 0.997). Older than 2026-12-10; not fixed.
 
 ## 7. Pending / waiting on the owner
 
@@ -844,13 +861,21 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   the fist drawn at ×4, then everything brought down to **288×408** (2×; the box is 54×76 CSS px,
   162×228 device px on an iPhone). `images/mascot-parts.png` is 2304×408, ~82 KB. Mascot
   reactions to rewards were declined (on 2026-12-10 the owner changed their mind for a small one:
-  "Oui, un petit rebond", part of the plan they approved for the Vault Boy); on 2026-09-28 the
+  "Oui, un petit rebond", part of the plan they approved for the Vault Boy; not built, see the
+  Vault Boy plan above); on 2026-09-28 the
   owner asked for Fallout 4 Pip-Boy-style animation, so he's now a rig of moving parts (see §3).
   Removing him would touch: `index.html` (`#mascot`), `js/mascot.js`, `images/mascot*.png`,
   `tools/mascot-parts.py`, `tests/mascot.test.js`, the `.mascot*` / `.mp*` rules and keyframes in
   `css/terminal.css`,
   `js/tilt.js` (its `mascot` layer), `js/events.js` (`ST.mascot.onTab`), `js/main.js`
   (`ST.mascot.init`), `sw.js` `APP_SHELL`, README/HANDOFF.
+- **The Vault Boy plan of 2026-12-10 ("Oui, fais tout", "Oui, un petit rebond"): mostly NOT
+  built.** Only level 10's walk in drawings was done (§3). Not built: his reveal once the power-on
+  and RobCo screens are gone (today he loops unseen under them; `afterBoot` in js/main.js can also
+  fire in the gap before the RobCo screen appears), the weight in the turn, the surprise gestures,
+  the small bounce when a quest is ticked and the hop after a main quest. The steps that would
+  have animated him were stopped (they meant new Vault Boy animation); nothing in js/ connects a
+  reward to him. Whether to go on with them is the owner's call.
 - Deferred: "PIBBOY 2.0" roadmap (reward engine, custom skills with XP, weekly/auto quests,
   achievements, dashboard). Owner chose to polish V1 first.
 

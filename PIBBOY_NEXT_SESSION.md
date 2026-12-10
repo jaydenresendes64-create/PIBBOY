@@ -34,7 +34,8 @@
 - Known failures: none.
 
 ## Known risks
-- Measured in Chromium, not changed (log, "A year of data"): from level 10 the Vault Boy's walk in
+- Measured in Chromium, not changed (log, "A year of data"): from level 20 (level 10 walks with
+  drawings since 2026-12-10) the Vault Boy's walk in
   parts makes the page recompute styles every frame while he walks (the thighs' keyframes). The
   iPhone may behave differently; a fix goes through tools/vaultboy-moves.py and HANDOFF §4.
 - Versions deployed before DATA_SCHEMA (before `ae17ebf`) don't check it: one left open in a second

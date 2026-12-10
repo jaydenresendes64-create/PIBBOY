@@ -2,6 +2,13 @@
 
 Newest first. Each entry: what changed, files, tests actually run.
 
+## 2026-12-10 — Level 10 walks with drawings: the opening, measured (no change)
+- The first 4 s after a cold open with the level saved (tools/perf-check.js settings: 390×844,
+  processor slowed 4 times, 3 opens): level 10 busy 1239 → 394 ms, style 663 → 61 ms (444efac →
+  eea83ac), like level 5 (362 / 56); level 20 1140 / 612. Sitting still with the header on show
+  (11 s after the opening): 1.2-2.4 ms a second at levels 5, 10 and 20, before and after. HANDOFF
+  §3's earlier "level 20 about 83 ms a second" didn't come back with this method; replaced.
+
 ## 2026-12-09 — Repairs and quests done several times a day, after an independent review
 - The owner's ask: the four repairs from the audit, and a day-streak quest done several times a day
   (they chose "5 taps a day"), so they can add their own quest once it's merged.
