@@ -80,6 +80,16 @@ dark seam), the legs' blues are exchanged leg by leg (legs_of(): no light
 line along their outline), and the strip keeps its edges in its 256 colours
 (paletted()). tests/vaultboy.test.js reads the PNG back and checks his rim.
 
+Level 10 (the owner doesn't want to animate him, from level 1 to 10): the same drawings
+as level 5, his sunglasses from lvl10.png put on every head by this tool
+(DRESSED, dressed(): from the front as drawn, placed by the eyes; turned
+three-quarters, each part where it would be, the far lens narrower behind
+his nose, the near temple back to his ear; the eyes and nose of each head
+measured by hand in HEADS), written to walk-lvl10.png; everything else (the
+places, the steps, the cut-out) as level 5's, so the JSON only says
+{"of": "05"}. The turn's last drawing has its sunglasses just where the
+parts' are, so nothing moves when the parts take over.
+
 After a change: python tools/vaultboy-walk.py (Python 3 with Pillow and numpy),
 then python tools/vaultboy-moves.py, then node --test.
 """
@@ -510,6 +520,153 @@ def skull(rgba):
     cx = float(np.median(mids))
     return cx, float(np.nonzero(him[:, int(cx) - 15:int(cx) + 16].any(axis=1))[0].min())
 
+# ---------- level 10: level 5's drawings with his sunglasses on (DRESSED) ----------
+# images/vaultboy/lvl10.png is lvl05.png with sunglasses on, so level 10 walks
+# and turns in level 5's drawings with the same sunglasses put on every head
+# (dressed()), before anything else is done to them (the cut-out, the amber
+# and the rest are the same). The sunglasses are cut from lvl10.png where it
+# differs from lvl05.png (shades()). On a head seen from the front, as in
+# lvl05.png (the turn's last four), they go on as drawn, placed by the eyes:
+# lvl05.png's irises onto the head's. On a head turned three-quarters to our
+# right (the walk, the turn's first three), each part goes where it would be:
+# the near lens (on our left) a little wider (NEAR), the bridge on his nose,
+# the far lens narrower, from the bridge to the edge of his face, its inner
+# corner behind the nose line; the far temple hidden behind his head, the
+# near one (lvl10.png's, turned round) from the near lens back to his ear.
+DRESSED = {'10': '05'}               # an outfit: the outfit whose drawings it walks in
+SHADES = dict(
+    around=[(128, 66), (168, 66), (172, 68), (206, 68), (214, 70), (228.5, 82), (228.5, 93), (226, 93), (212, 85), (209, 97),
+            (200, 102), (176, 102), (172, 80), (166, 80), (162, 97), (136, 97), (134, 86), (128, 82)],   # lvl10.png px: round them (not the nose under the bridge, the ear past the temple)
+    eyes=((152.2, 77.3), (190.0, 81.1)),    # lvl05.png's irises (the middle of their dark), left then right
+    knots=(128, 166, 172, 207),            # lvl10.png x: the left lens's outer end, the bridge (166-172), the right lens to its hinge
+    hinge=(207, 77), tip=(228, 89),        # the temple drawn on our right: where it leaves the lens, where it meets the ear
+    temple=74)                             # y where the near temple leaves the left lens (as high under its top as on the right)
+NEAR = 1.1                           # three-quarters: the near lens this much wider than drawn (it faces us more)
+# Each head the sunglasses go on, measured in its cell (px of the source
+# sheet's cell): its irises (the middle of their dark; on our left first);
+# for a head turned three-quarters, also the nose line (where it is level
+# with the eyes, and lower, by the lenses' bottom), the edge of his face
+# beyond the far eye (the outline's outer side, level with the eyes) and the
+# top of his ear, where the near temple goes. Cells 5 and 6 (and 7 and 8)
+# have the same head; 7 and 8 sit 1-2 px to the left.
+HEADS = {'05': {
+    'walk': {5: dict(eyes=((251.0, 114.8), (297.4, 111.2)), nose=((280, 113), (289, 131)), edge=318, ear=(203, 131)),
+             6: dict(eyes=((251.0, 114.8), (297.3, 111.2)), nose=((280, 113), (289, 131)), edge=318, ear=(203, 131)),
+             7: dict(eyes=((249.2, 115.1), (295.8, 111.2)), nose=((278.5, 113), (287, 131)), edge=317, ear=(202, 131)),
+             8: dict(eyes=((249.6, 115.1), (295.8, 111.2)), nose=((278.5, 113), (287, 131)), edge=316.5, ear=(201, 131))},
+    'turn': {0: dict(eyes=((137.7, 91.7), (170.5, 87.9)), nose=((160, 90), (164, 102)), edge=183.5, ear=(105, 103)),
+             1: dict(eyes=((129.8, 90.8), (162.6, 86.3)), nose=((151, 88), (156, 100)), edge=176, ear=(100, 104)),
+             2: dict(eyes=((122.6, 87.8), (156.8, 84.5)), nose=((144.5, 86), (150, 98)), edge=172.5, ear=(95, 101)),
+             3: dict(eyes=((104.6, 84.2), (138.6, 87.1))),
+             4: dict(eyes=((112.6, 84.2), (146.6, 87.0))),
+             5: dict(eyes=((111.6, 77.4), (144.5, 82.0))),
+             6: dict(eyes=((130.7, 77.9), (163.4, 80.5)))},
+}}
+Yof = lambda a: 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+
+def shades():
+    """The sunglasses (lvl10.png's px, premultiplied rgb and alpha): the
+    grey and black inside SHADES['around'] where lvl10.png isn't lvl05.png,
+    holes filled (the lenses' shine), small gaps along the rim closed; the
+    rim dark (no light speck from the page or the face's outline); round it,
+    the soft edge (as see-through as lvl10.png is lighter than its black)."""
+    a = np.asarray(Image.open(os.path.join(DIR, 'lvl05.png')).convert('RGBA')).astype(float)
+    b = np.asarray(Image.open(os.path.join(DIR, 'lvl10.png')).convert('RGBA')).astype(float)
+    h, w = a.shape[:2]
+    zone = polygon(SHADES['around'], h, w)
+    grey = b[..., :3].max(axis=2) - b[..., :3].min(axis=2) < 45     # not the face
+    lab, n = components((np.abs(a[..., :3] - b[..., :3]).max(axis=2) > 30) & zone & grey)
+    found = np.isin(lab, [k for k in range(1, n + 1) if (lab == k).sum() > 30])
+    outside = ~found & ~shrunk(zone, 1)                             # reached from round the zone without crossing them
+    while True:
+        more = outside | (grown(outside) & ~found & zone)
+        if (more == outside).all(): break
+        outside = more
+    solid = zone & ~outside & grey
+    solid |= grown(solid) & (Yof(b) < 70) & zone & grey
+    closed = shrunk(grown(solid)) & zone
+    rgb = b[..., :3].copy()
+    rgb[closed & ~solid] = INK
+    rgb[closed & ~shrunk(closed, 2) & (Yof(b) > 100)] = INK
+    ring = grown(closed) & ~closed
+    alpha = closed.astype(float)
+    alpha[ring] = np.clip((Yof(a)[ring] - Yof(b)[ring]) / np.maximum(Yof(a)[ring] - INK, 1), 0, 1)
+    rgb[ring] = INK
+    return np.dstack([rgb * alpha[..., None], alpha])
+
+def sampled(img, sx, sy):
+    """img (premultiplied) at the points (sx, sy), between pixels; clear outside it."""
+    h, w = img.shape[:2]
+    x0, y0 = np.floor(sx).astype(int), np.floor(sy).astype(int)
+    fx, fy = (sx - x0)[..., None], (sy - y0)[..., None]
+    def at(y, x):
+        inside = ((y >= 0) & (y < h) & (x >= 0) & (x < w))[..., None]
+        return np.where(inside, img[np.clip(y, 0, h - 1), np.clip(x, 0, w - 1)], 0.0)
+    return (at(y0, x0) * (1 - fx) * (1 - fy) + at(y0, x0 + 1) * fx * (1 - fy)
+            + at(y0 + 1, x0) * (1 - fx) * fy + at(y0 + 1, x0 + 1) * fx * fy)
+
+def dressed(cell, head, glasses, size):
+    """A drawing (a cell on white, rgb) with the sunglasses on its head
+    (HEADS); size: how tall that head is against lvl05.png's (from the top
+    of his hair to his eyes)."""
+    h, w = cell.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w].astype(float)
+    L, R = (np.array(p, float) for p in SHADES['eyes'])
+    N, F = (np.array(p, float) for p in head['eyes'])
+    layers = []
+    if 'nose' not in head:                                         # from the front: as drawn, by the eyes
+        s = np.linalg.norm(F - N) / np.linalg.norm(R - L)
+        turn = angle(N, F) - angle(L, R)
+        c, si = math.cos(turn), math.sin(turn)
+        dx, dy = xs - N[0], ys - N[1]
+        layers.append(sampled(glasses, L[0] + (c * dx + si * dy) / s, L[1] + (-si * dx + c * dy) / s))
+    else:                                                          # three-quarters, to our right
+        s = (np.linalg.norm(F - N) / np.linalg.norm(R - L) + size) / 2
+        d = (F - N) / np.linalg.norm(F - N)                        # along his eyes, and down across them
+        down = np.array((-d[1], d[0]))
+        P = np.dstack([xs - N[0], ys - N[1]])
+        u, v = P @ d, P @ down
+        along = lambda x, y: float((np.array((x, y), float) - N) @ d)
+        k = SHADES['knots']
+        nose = along(*head['nose'][0])
+        n1, f0 = nose - s * (k[2] - k[1]) / 2, nose + s * (k[2] - k[1]) / 2
+        n0 = n1 - s * (k[1] - k[0]) * NEAR
+        f1 = along(head['edge'], N[1] + (head['edge'] - N[0]) * d[1] / d[0]) - 2
+        sx = np.interp(u, [n0, n1, f0, f1], k, left=-1e3, right=1e3)
+        lenses = sampled(glasses, sx, L[1] + v / s)
+        (ax, ay), (bx, by) = head['nose']
+        behind = (xs - ax) * (by - ay) - (ys - ay) * (bx - ax) > 0  # left of the nose line
+        lenses[(sx > k[2] - 1) & behind & (ys > ay + 2 * s)] = 0
+        # the near temple: lvl10.png's, turned round (its far side on our
+        # side), from the near lens's hinge back to the top of his ear
+        hinge = N + n0 * d + s * (SHADES['temple'] - L[1]) * down + 1.5 * d
+        A = np.array(SHADES['tip'], float) - SHADES['hinge']
+        T = np.array(head['ear'], float) - hinge
+        a, t = A / np.linalg.norm(A), T / np.linalg.norm(T)
+        Q = np.dstack([xs - hinge[0], ys - hinge[1]])
+        qa, qp = Q @ t, Q @ np.array((-t[1], t[0]))
+        src = np.array(SHADES['hinge'], float) + (qa * np.linalg.norm(A) / np.linalg.norm(T))[..., None] * a \
+            - (qp / s)[..., None] * np.array((-a[1], a[0]))
+        temple = sampled(glasses, src[..., 0], src[..., 1])
+        temple[(src[..., 0] < SHADES['hinge'][0] - 1) | (qa < -2)] = 0
+        layers += [temple, lenses]
+    out = cell.astype(float)
+    for layer in layers:
+        out = layer[..., :3] + out * (1 - layer[..., 3:4])
+    return np.clip(np.round(out), 0, 255).astype(np.uint8)
+
+def dress_sheet(sheet, cells, heads, rows, cols, glasses, ref_size):
+    """A sheet of drawings (rows x cols cells, numbered row by row as CYCLES
+    or TURNS count them) with the sunglasses on each head in `heads`."""
+    out = sheet.copy()
+    H, W = sheet.shape[0] // rows, sheet.shape[1] // cols
+    for n, head in heads.items():
+        r, c = divmod(cells(n), cols)
+        cell = sheet[r * H:(r + 1) * H, c * W:(c + 1) * W]
+        size = (np.mean([e[1] for e in head['eyes']]) - skull(transparent(cell))[1]) / ref_size
+        out[r * H:(r + 1) * H, c * W:(c + 1) * W] = dressed(cell, head, glasses, size)
+    return out
+
 EDGE_LEVELS, EDGE_TONES = 16, 4     # the palette's see-through edge: levels of see-through, ambers of each
 AMBERS = 64                          # the solid ambers, spread over his brightness (some coincide): more, and only the PNG grows
 
@@ -544,11 +701,19 @@ def paletted(strip):
     im.info['transparency'] = bytes([rgba[3] for rgba in pal])
     return im
 
-def make(tier):
+def make(tier, dress=None):
+    """tier's walk and turn (walk-lvlXX.png and its measures); with dress,
+    the same drawings with that outfit's sunglasses on (DRESSED), written to
+    its own strip: everything else as for tier."""
     sheet = np.asarray(Image.open(os.path.join(DIR, 'walk-lvl%s-source.webp' % tier)).convert('RGB'))
     H, W = sheet.shape[:2]
     ch, cw = H // 2, W // 4
     ref = np.asarray(Image.open(os.path.join(DIR, 'lvl%s.png' % tier)).convert('RGBA')).astype(int)
+    if dress:
+        glasses = shades()
+        eyes = np.array(SHADES['eyes'], float)
+        ref_size = eyes[:, 1].mean() - skull(ref)[1]               # lvl05.png: the top of his hair to his eyes
+        sheet = dress_sheet(sheet, lambda n: n - 1, HEADS[tier]['walk'], 2, 4, glasses, ref_size)
     rys, rxs = np.nonzero(ref[..., 3] > 128)
     rb0, rb1, ryellow = belt_rows(ref[..., :3] * (ref[..., 3:] > 128))
     rbx = np.nonzero(ryellow[rb0:rb1 + 1].any(axis=0))[0]
@@ -586,6 +751,8 @@ def make(tier):
     if tier in TURNS:                                               # then the turn's drawings
         t = TURNS[tier]
         tsheet = np.asarray(Image.open(os.path.join(DIR, t['sheet'])).convert('RGB'))
+        if dress:
+            plain, tsheet = tsheet, dress_sheet(tsheet, lambda i: i, HEADS[tier]['turn'], 1, t['cells'], glasses, ref_size)
         tw = tsheet.shape[1] // t['cells']
         cells = [tsheet[:, c * tw:(c + 1) * tw] for c in range(t['cells'])]
         turn = [crooks_cleared(transparent(cell)) for cell in cells]
@@ -604,8 +771,20 @@ def make(tier):
             cx, top = skull(rgba)
             k = (GROUND - (top0 + (top1 - top0) * u)) / float(bottom(rgba) - top)
             im = lit_scaled(rgba, k)
+            x, y = cx0 + (cx1 - cx0) * u - cx * k, GROUND - bottom(im)
+            if dress and i == n - 1:
+                # The last one's sunglasses just where the parts' are (its
+                # eyes are up to 2.6 px of 420 higher than the picture's):
+                # they don't move when the parts take over. Placed by
+                # lvl05.png's eyes brought back into the drawing, as the
+                # strip will lay it (whole pixels, the size it was scaled to).
+                kx, ky = im.size[0] / float(rgba.shape[1]), im.size[1] / float(rgba.shape[0])
+                at = lambda p: ((p[0] - round(x) + 0.5) / kx - 0.5, (p[1] - round(y) + 0.5) / ky - 0.5)
+                rgba = crooks_cleared(transparent(dressed(plain[:, i * tw:(i + 1) * tw], dict(eyes=[at(p) for p in SHADES['eyes']]), glasses, None)))
+                im = lit_scaled(rgba, k)
+                assert GROUND - bottom(im) == y and skull(rgba) == (cx, top), 'the sunglasses don\'t change where he stands'
             scaled.append(im)
-            places.append((cx0 + (cx1 - cx0) * u - cx * k, GROUND - bottom(im)))
+            places.append((x, y))
         print('  the turn: his head from (%.1f, %.1f) to (%.1f, %.1f), as the parts\' picture' % (cx0, top0, cx1, top1))
     # Walking (and turning), he's wider than the parts' frame (his fists):
     # his own frame, from `left` (px of the 308 frame) and `width` wide, as high.
@@ -615,7 +794,7 @@ def make(tier):
     strip = Image.new('RGBA', (width * len(scaled), FH), (0, 0, 0, 0))
     for i, (im, (x, y)) in enumerate(zip(scaled, places)):
         strip.alpha_composite(im, (i * width + int(round(x - left)), int(round(y))))
-    out = os.path.join(DIR, 'walk-lvl%s.png' % tier)
+    out = os.path.join(DIR, 'walk-lvl%s.png' % (dress or tier))
     paletted(strip).save(out, optimize=True)
     # Where the belt's middle lands (px of the parts' frame), for a frame that
     # borrows these drawings (tools/vaultboy-moves.py BORROW): the widest band
@@ -651,6 +830,9 @@ def make(tier):
 
 if __name__ == '__main__':
     data = {tier: make(tier) for tier in sorted(CYCLES)}
+    for tier, of in sorted(DRESSED.items()):                        # the same drawings, his sunglasses on
+        assert make(of, dress=tier) == data[of], 'dressed, the drawings stand where they did'
+        data[tier] = dict(of=of)
     with open(os.path.join(ROOT, 'tools', 'vaultboy-walk.json'), 'w') as f:
         json.dump(data, f, indent=1)
         f.write('\n')

@@ -359,7 +359,59 @@ test('level 5 walks with its drawings: in the walker, hidden until he walks, the
   assert.match(rule('.vb-move, .vb-body, .vb-breathe'), /transform-origin:55% 97\.9%;/);
   assert.equal(walk.match(/transform-origin:[\d.]+% ([\d.]+)%;/)[1], '97.9', 'the drawings breathe from the parts\' point: the parts take over without growing');
   assert.match(css, /\.vaultboy\[data-tier="05"\] \.vb-leg-front, [^{]*\.vb-shin-back\{ animation:none; \}/);
-  ['10', '20', '30', '50'].forEach(other => assert.doesNotMatch(css, new RegExp('\\.vaultboy\\[data-tier="' + other + '"\\] \\.vb-walk'), 'no drawings yet for ' + other));
+  ['20', '30', '50'].forEach(other => assert.doesNotMatch(css, new RegExp('\\.vaultboy\\[data-tier="' + other + '"\\] \\.vb-walk'), 'no drawings yet for ' + other));
+});
+
+test('level 10 walks with level 5\'s drawings, his sunglasses on (made by tools/vaultboy-walk.py): its own strip, level 5\'s moves; its parts at rest', () => {
+  const walks = JSON.parse(read('tools/vaultboy-walk.json')), w05 = walks['05'];
+  assert.deepEqual(walks['10'], { of: '05' }, 'the same drawings, places and steps as level 5');
+  assert.deepEqual(pngSize('images/vaultboy/walk-lvl10.png'), [w05.width * (w05.frames + w05.turn), 420]);
+  assert.match(read('sw.js'), /'images\/vaultboy\/walk-lvl10\.png'/);
+  const t = '.vaultboy[data-tier="10"]', five = '.vaultboy[data-tier="05"]';
+  assert.match(rule(t + ' .vb-track'), /animation-name:vbTrack05;/);
+  assert.match(rule(t + ' .vb-move'), /animation-name:vbMoveDrawn;/);
+  assert.match(rule(t + ' .vb-arm'), /animation-name:vbArmDrawn;/);
+  assert.match(rule(t + ' .vb-head'), /animation-name:vbHeadDrawn;/);
+  assert.match(rule(t + ' .vb-body'), /animation:none;/);
+  assert.match(css, /\.vaultboy\[data-tier="10"\] \.vb-leg-front, [^{]*\.vb-shin-back\{ animation:none; \}/);   // no legs in parts: nothing to work out each frame
+  assert.equal(rule(t + ' .vb-breathe'), rule(five + ' .vb-breathe'));
+  assert.equal(rule(t + ' .vb-walk'), rule(five + ' .vb-walk'), 'the same box and timing as level 5');
+  assert.match(rule(t + ' .vb-strip'), /^ width:2300%; background-image:url\(\.\.\/images\/vaultboy\/walk-lvl10\.png\); animation:vbStrip05 11s linear infinite; $/);
+  assert.equal(rule(t), rule(five), 'as far along the gauge (--vb-span)');
+  ['vbTrack10', 'vbStrip10', 'vbWalk10', 'vbParts10'].forEach(name => assert.ok(!css.includes('@keyframes ' + name + '{'), 'level 5\'s keyframes, not a copy: ' + name));
+  assert.match(rule(t + ' .vb'), /background-image:url\(\.\.\/images\/vaultboy\/parts-lvl10\.png\);/);   // at rest, his own parts
+  // The drawings are level 5's: he stands, steps and turns where level 5
+  // does (the same see-through, below his head); the sunglasses on every head.
+  const a = pngPixels('images/vaultboy/walk-lvl05.png'), b = pngPixels('images/vaultboy/walk-lvl10.png'), fw = w05.width;
+  for (let f = 0; f < w05.frames + w05.turn; f++) {
+    let changed = 0, moved = 0;
+    for (let y = 0; y < 420; y++) for (let x = f * fw; x < (f + 1) * fw; x++) {
+      const i = 4 * (y * a.w + x);
+      if (y < 130 && Math.abs(a.rgba[i] - b.rgba[i]) + Math.abs(a.rgba[i + 1] - b.rgba[i + 1]) > 120) changed++;
+      if (y >= 130 && a.rgba[i + 3] !== b.rgba[i + 3]) moved++;
+    }
+    assert.equal(moved, 0, 'drawing ' + f + ' is level 5\'s below his head');
+    assert.ok(changed > 500, 'drawing ' + f + ' has the sunglasses on: ' + changed + ' px');
+  }
+  // The turn's last drawing hands over to the parts: its sunglasses just
+  // where the parts' head has them (no jump when they take over).
+  const parts = pngPixels('images/vaultboy/parts-lvl10.png'), last = w05.frames + w05.turn - 1;
+  const dark = (img, x0) => (x, y) => { const i = 4 * (y * img.w + x0 + x); return img.rgba[i + 3] > 128 && 0.299 * img.rgba[i] + 0.587 * img.rgba[i + 1] + 0.114 * img.rgba[i + 2] < 60; };
+  const drawn = dark(b, last * fw - w05.left), head = dark(parts, 6 * 308);
+  const overlap = (dx, dy) => {
+    let both = 0, either = 0;
+    for (let y = 60; y < 106; y++) for (let x = 120; x < 235; x++) {
+      const p = drawn(x - dx, y - dy), q = head(x, y);
+      if (p && q) both++;
+      if (p || q) either++;
+    }
+    return both / either;
+  };
+  const still = overlap(0, 0);
+  assert.ok(still > 0.6, 'the last drawing\'s sunglasses over the parts\': ' + still.toFixed(3));
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+    assert.ok(overlap(dx, dy) <= still, 'moved by ' + dx + ',' + dy + ' they would fit better');
+  }
 });
 
 // A PNG's pixels (8-bit, not interlaced; palette, RGB or RGBA), as RGBA.
@@ -392,8 +444,8 @@ function pngPixels(f) {
   return { w, h, rgba };
 }
 
-test('the drawn walk and turn are cleanly cut out (the owner: "mal découpé, tout autour de lui"): solid inside, no pale rim', () => {
-  const { w, h, rgba } = pngPixels('images/vaultboy/walk-lvl05.png');
+['05', '10'].forEach(tier => test('the drawn walk and turn are cleanly cut out (the owner: "mal découpé, tout autour de lui"): solid inside, no pale rim: level ' + tier, () => {
+  const { w, h, rgba } = pngPixels('images/vaultboy/walk-lvl' + tier + '.png');
   const alpha = i => rgba[4 * i + 3], Y = i => 0.299 * rgba[4 * i] + 0.587 * rgba[4 * i + 1] + 0.114 * rgba[4 * i + 2];
   let near = new Uint8Array(w * h);                                // the clear ground and 2px round it
   for (let i = 0; i < w * h; i++) near[i] = alpha(i) === 0 ? 1 : 0;
@@ -413,7 +465,7 @@ test('the drawn walk and turn are cleanly cut out (the owner: "mal découpé, to
   }
   assert.ok(pale <= rim / 1000, 'his rim is his outline\'s dark, not a pale dotted edge: ' + pale + ' pale of ' + rim);
   assert.ok(seeThrough <= inside / 100, 'he is solid inside: ' + seeThrough + ' see-through of ' + inside);
-});
+}));
 
 test('levels 1-4 walk with level 5\'s drawings: as big on the page, the front sole on the gauge, the belt over the original\'s; his own track, the same drawings and timing', () => {
   const walkData = JSON.parse(read('tools/vaultboy-walk.json'))['05'];

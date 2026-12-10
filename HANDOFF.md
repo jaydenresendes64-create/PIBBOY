@@ -579,9 +579,35 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   the strip) over his (163.5, measured on mascot.png); his own track (`vbTrack00`: level 5's × 100/117),
   level 5's drawings, parts switch and timing (`vbWalk05`, `vbParts05`, vbMoveDrawn…). The original's
   walk in parts is gone (the `Old` rig, vbTrackOld/vbBodyOld/vbLeg…Old, his knee boxes): the CSS went
-  from 291 to 234 KB. Only the outfits from level 10 still walk in parts (their sunglasses, bag or
-  jacket aren't in the drawings). Tested: as tall on the page as level 5, ground on his `--vb-feet`,
-  belt over his, the same distance on the page at every key.
+  from 291 to 234 KB. Only the outfits from level 10 still walked in parts (their sunglasses, bag or
+  jacket aren't in the drawings; level 10 has its own since 2026-12-10, below). Tested: as tall on
+  the page as level 5, ground on his `--vb-feet`, belt over his, the same distance on the page at
+  every key.
+  **Level 10 walks with drawings too (2026-12-10; the owner doesn't want to animate him themselves,
+  from level 1 to 10, and approved the whole plan: "Oui, fais tout"):** no new drawing and no Gemini:
+  `vaultboy-walk.py` puts lvl10.png's sunglasses on level 5's 23 drawings (`DRESSED = {'10': '05'}`)
+  before anything else is done to them, and writes `images/vaultboy/walk-lvl10.png` (same size,
+  places, steps and cut-out as walk-lvl05.png, which comes out byte for byte the same; the tool
+  asserts the measures match). `shades()` cuts the sunglasses from where lvl10.png differs from
+  lvl05.png (grey only, inside `SHADES['around']`, the lenses' shine filled, the rim dark).
+  `HEADS` holds each head's landmarks, measured by hand in the source cells (irises; for a head
+  turned three-quarters also the nose line, the face's far edge, the top of the ear): walk cells
+  5-8, turn cells 0-6. `dressed()`: a head from the front (turn cells 3-6) gets them as drawn, by a
+  similarity from lvl05.png's irises to its own; a head turned three-quarters (the walk and turn
+  cells 0-2: cell 2 still faces right, so it's done this way too) gets each part where it would be:
+  the near lens a little wider (`NEAR` 1.1), the bridge on his nose, the far lens squeezed between
+  the bridge and his face's edge (hidden left of the nose line below the bridge), the near temple
+  (lvl10.png's, turned round) from the near lens back to his ear. The size is the mean of the eye
+  distance and the head's height (hair top to eyes) against lvl05.png's. The turn's last drawing
+  has them placed by lvl05.png's irises brought back into the drawing as the strip lays it (its
+  own eyes are up to 2.6 px of 420 higher): they sit exactly where the parts' are, so nothing jumps
+  when the parts take over (checked by overlaying it on parts-lvl10.png's head). The JSON says
+  `"10": {"of": "05"}`; `vaultboy-moves.py` (`DRESSED`) writes tier 10's rules like 05's (level 5's
+  `vbTrack05`, `vbStrip05`, `vbWalk05`, `vbParts05`, no copies) with its own strip; at rest he is
+  still `parts-lvl10.png`. Tested: the strip's size, it is precached, the tier-10 rules, no copied
+  keyframes, every drawing level 5's below his head and with the sunglasses on, the last drawing's
+  sunglasses over the parts' head unshifted, and the clean cut-out for both strips. Tiers 20, 30
+  and 50 still walk in parts.
   Markup: `#vaultboy-walk > .vb-track > .vb-move > .vb-body > .vb-breathe > .vb` parts, right after
   `.xp-gauge`; boots on the gauge's top (`margin-top: -14px - --vb-lane - --vb-feet` of the 100px
   frame, `--vb-feet` = the front sole, 411/420; 84px under 360px). render.js: `walkerTier(level)`
@@ -687,8 +713,11 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   - Settings → About: the error log (`js/errors.js`, kept on the phone) and the version (`sw.js`
     answers `{type:'VERSION'}`; `ST.appVersion()`), with "a newer one is ready" while one waits.
   - Tests: `fuzz` (damaged backups), `actions` (random play: XP and levels add up), CI also on
-    Montréal's clock. Measured and left as is: the Vault Boy's walk in parts from level 10 (Chromium
-    recomputes styles each frame while he walks; see the optimization log).
+    Montréal's clock. Measured and left as is: the Vault Boy's walk in parts from level 20 (Chromium
+    recomputes styles each frame while he walks; see the optimization log). Level 10 walks with
+    drawings since 2026-12-10, so it no longer does (CDP metrics, processor slowed 4 times, the
+    header on show: level 10 about 1 ms of work a second and no style recompute, like level 5;
+    level 20 about 83 ms a second, 58 of them style).
 
 ## 4. Important design decisions
 
@@ -726,7 +755,8 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
      "cleanly cut out").
    - The hand on his hip shows; the thumbs-up fist sits well (2026-09-28). Sharp on the phone.
    - His outfit follows the level (00/05/10/20/30/50, never past 50), and levels 1-4 walk with
-     drawings too.
+     drawings too; level 10 too, with his sunglasses on every drawing (2026-12-10: the owner never
+     wants to animate him themselves; we make what's needed with our tools).
    - He really walks on the 3D gauge: boots planted, no sliding, arms and legs in turn (2026-10-11);
      drawn poses rather than CSS tricks ("les poses dessinées c mieux"), in-betweens made by us.
    - He walks toward the hand on his hip, not the thumbs-up side (2026-10-11).
@@ -813,10 +843,12 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   the "x4plus-anime" model changed the face, waifu2x failed on CPU), the background was cut out and
   the fist drawn at ×4, then everything brought down to **288×408** (2×; the box is 54×76 CSS px,
   162×228 device px on an iPhone). `images/mascot-parts.png` is 2304×408, ~82 KB. Mascot
-  reactions to rewards were declined; on 2026-09-28 the owner asked for Fallout 4 Pip-Boy-style
-  animation, so he's now a rig of moving parts (see §3). Removing him would touch: `index.html`
-  (`#mascot`), `js/mascot.js`, `images/mascot*.png`, `tools/mascot-parts.py`, `tests/mascot.test.js`,
-  the `.mascot*` / `.mp*` rules and keyframes in `css/terminal.css`,
+  reactions to rewards were declined (on 2026-12-10 the owner changed their mind for a small one:
+  "Oui, un petit rebond", part of the plan they approved for the Vault Boy); on 2026-09-28 the
+  owner asked for Fallout 4 Pip-Boy-style animation, so he's now a rig of moving parts (see §3).
+  Removing him would touch: `index.html` (`#mascot`), `js/mascot.js`, `images/mascot*.png`,
+  `tools/mascot-parts.py`, `tests/mascot.test.js`, the `.mascot*` / `.mp*` rules and keyframes in
+  `css/terminal.css`,
   `js/tilt.js` (its `mascot` layer), `js/events.js` (`ST.mascot.onTab`), `js/main.js`
   (`ST.mascot.init`), `sw.js` `APP_SHELL`, README/HANDOFF.
 - Deferred: "PIBBOY 2.0" roadmap (reward engine, custom skills with XP, weekly/auto quests,

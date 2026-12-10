@@ -38,7 +38,7 @@
 'use strict';
 
 var CACHE_PREFIX = 'status-terminal-';
-var VERSION = '61354bcdcbb0';                       // node tools/stamp-sw.js
+var VERSION = '376e040214f6';                       // node tools/stamp-sw.js
 var CACHE = CACHE_PREFIX + VERSION;
 var DATA_CACHE = CACHE_PREFIX + 'data';             // kept across versions
 var TILE_CACHE = CACHE_PREFIX + 'vector-tiles';     // kept across versions
@@ -57,7 +57,7 @@ var APP_SHELL = [
   'vendor/three/three.pibboy.min.js',
   'data/map-style.json', 'data/places.txt',
   'images/mascot-parts.png',
-  'images/vaultboy/walk-lvl05.png',
+  'images/vaultboy/walk-lvl05.png', 'images/vaultboy/walk-lvl10.png',
   'images/vaultboy/parts-lvl05.png', 'images/vaultboy/parts-lvl10.png', 'images/vaultboy/parts-lvl20.png', 'images/vaultboy/parts-lvl30.png', 'images/vaultboy/parts-lvl50.png',
   'fonts/vt323.woff2', 'fonts/ibm-plex-mono.woff2',
   'manifest.webmanifest',

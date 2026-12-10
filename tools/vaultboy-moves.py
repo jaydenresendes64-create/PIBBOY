@@ -16,7 +16,7 @@ a little (lowest when both boots are down). The legs' angles come from that
 reach()). He walks toward the hand on his hip, the thumb behind (the owner's
 choice): at each end of the gauge, his thumbs-up is for the screen, not the
 edge. Then what the page will draw is checked back from the legs alone,
-for the outfits that walk in parts (levels 10 and up: levels 1-9 walk with
+for the outfits that walk in parts (levels 20 and up: levels 1-19 walk with
 drawings, drawn_css()),
 from the joints and soles of his boots (RIGS): where he is along the gauge
 (.vb-track) so that the boot with the weight stays put, and how high his
@@ -58,11 +58,16 @@ HOVER = 0.002               # at most this share of his height between the boot 
 DRAWN_STEPS = 2             # each way, for an outfit with a drawn walk: its steps are longer (2 fit a 390px-wide screen)
 WALK_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vaultboy-walk.json')
 WALKS = json.load(open(WALK_DATA)) if os.path.exists(WALK_DATA) else {}   # tools/vaultboy-walk.py: the outfits with one
+# An outfit that walks in another's drawings, dressed as itself ({"of": "05"}:
+# level 10, level 5's drawings with his sunglasses on, its own strip): the
+# same moves at the same moments and the same size as that outfit's.
+DRESSED = {tier: w['of'] for tier, w in WALKS.items() if 'of' in w}
+assert all(of in WALKS and 'of' not in WALKS[of] for of in DRESSED.values()), 'dressed in an outfit with its own drawings'
 PER_STEP = 8                # drawings a step: Gemini's 4 and an in-between after each (tools/vaultboy-walk.py)
-assert all(w['frames'] == 2 * PER_STEP for w in WALKS.values()), 'a drawn walk: two steps of PER_STEP drawings'
+assert all(w['frames'] == 2 * PER_STEP for t, w in WALKS.items() if t not in DRESSED), 'a drawn walk: two steps of PER_STEP drawings'
 FRAME = STEP / PER_STEP     # seconds a drawing shows: the parts' pace
 DRAWN_FRAMES = PER_STEP * DRAWN_STEPS + 1   # the steps' drawings, and the first one again: he lands
-TURN_FRAMES = max([w.get('turn', 0) for w in WALKS.values()] or [0])   # the drawn turn after them (tools/vaultboy-walk.py)
+TURN_FRAMES = max([w.get('turn', 0) for t, w in WALKS.items() if t not in DRESSED] or [0])   # the drawn turn after them (tools/vaultboy-walk.py)
 # How long each of the turn's drawings shows, in FRAMEs, as he stops (the
 # other way round before he sets off): longer on the first (he settles from
 # the walk), on the front view and on the fist (the beat before the
@@ -465,12 +470,14 @@ def held_css(name, rows):
         last[pct(t)] = (t, css)
     return '@keyframes %s{ %s }' % (name, ' '.join('%s{ %s animation-timing-function:steps(1, end); }' % (k, css) for k, (t, css) in sorted(last.items(), key=lambda kv: kv[1][0])))
 
-def drawn_css(tier, data):
+def drawn_css(tier, data, of=None):
     """An outfit with a drawn walk (images/vaultboy/walk-lvlXX.png, its drawings
     side by side, each as high as the frame): while he walks, the drawings in turn (.vb-walk)
     and the parts hidden (.vb-breathe); where he is moves on at each drawing,
     as far as tools/vaultboy-walk.py measured; the rest of the loop as for the
-    parts, from the drawn timeline (vbMoveDrawn, vbArmDrawn, vbHeadDrawn)."""
+    parts, from the drawn timeline (vbMoveDrawn, vbArmDrawn, vbHeadDrawn).
+    of: the outfit whose drawings it wears (DRESSED): that outfit's moves
+    (its keyframes, not made again), its own strip."""
     n, pos, turn = data['frames'], data['position'], data.get('turn', 0)
     N = n + turn                                                   # the strip: the walk's drawings, then the turn's
     own = RIGS[0][1]                                               # the drawings' frame: the outfits'
@@ -516,19 +523,24 @@ def drawn_css(tier, data):
             '%s{ --vb-span:%s; }' % (t, num(span, 4)),
             track_css,
         ]
-    return [
-        '%s .vb-track{ animation-name:vbTrack%s; }' % (t, tier),
+    src = of or tier                                               # whose moves
+    rules = [
+        '%s .vb-track{ animation-name:vbTrack%s; }' % (t, src),
         '%s .vb-move{ animation-name:vbMoveDrawn; }' % t,
         '%s .vb-body{ animation:none; }' % t,
         '%s .vb-arm{ animation-name:vbArmDrawn; }' % t,
         '%s .vb-head{ animation-name:vbHeadDrawn; }' % t,
         '%s{ animation:none; }' % legs_,
-        '%s .vb-breathe{ animation:mascotBreathe 4.2s ease-in-out infinite, vbParts%s %s linear infinite; }' % (t, tier, length),
+        '%s .vb-breathe{ animation:mascotBreathe 4.2s ease-in-out infinite, vbParts%s %s linear infinite; }' % (t, src, length),
         '%s .vb-walk{ left:%s%%; right:auto; width:%s%%; animation:vbWalk%s %s linear infinite, %s; transform-origin:%s%% %s%%; }'
-        % (t, num(100.0 * data['left'] / 308, 3), num(100.0 * data['width'] / 308, 3), tier, length, BREATHE,
+        % (t, num(100.0 * data['left'] / 308, 3), num(100.0 * data['width'] / 308, 3), src, length, BREATHE,
            num(100.0 * (own['origin'][0] - data['left']) / data['width'], 3), num(100.0 * own['origin'][1] / own['H'], 3)),
-        '%s .vb-strip{ width:%d%%; background-image:url(../images/vaultboy/walk-lvl%s.png); animation:vbStrip%s %s linear infinite; }' % (t, 100 * N, tier, tier, length),
+        '%s .vb-strip{ width:%d%%; background-image:url(../images/vaultboy/walk-lvl%s.png); animation:vbStrip%s %s linear infinite; }' % (t, 100 * N, tier, src, length),
         '%s{ --vb-span:%s; }' % (t, num(span, 4)),
+    ]
+    if of:
+        return rules
+    return rules + [
         track_css,
         # Which drawing: the strip moved by a whole frame (a transform: the
         # GPU moves it; moving its background-position redrew him 60 times
@@ -592,15 +604,19 @@ out += knee_css('', RIGS[0][1])
 out.append('.vaultboy{ --vb-span:%s; }' % num(spans[''], 4))
 out += [mover_css()] + [part_css(p) for p, _ in PARTS]
 if WALKS:
-    out.append('''/* The outfits with a drawn walk (tools/vaultboy-walk.py), and the original
-   Vault Boy with level 5's (BORROW): the same moves at the same moments, but
-   while he walks, his drawings in turn instead of the parts (DRAWN_STEPS
-   steps, longer than the parts' steps). */''')
+    out.append('''/* The outfits with a drawn walk (tools/vaultboy-walk.py), the original
+   Vault Boy with level 5's (BORROW) and level 10 in level 5's with his
+   sunglasses on (DRESSED): the same moves at the same moments, but while he
+   walks, his drawings in turn instead of the parts (DRAWN_STEPS steps,
+   longer than the parts' steps). */''')
     timeline(drawn=True)
     for tier in sorted(WALKS):
-        out += drawn_css(tier, WALKS[tier])
+        if tier not in DRESSED:
+            out += drawn_css(tier, WALKS[tier])
     for tier, fit in sorted(BORROW.items()):
         out += drawn_css(tier, WALKS[fit['of']])
+    for tier, of in sorted(DRESSED.items()):
+        out += drawn_css(tier, WALKS[of], of)
     out += [mover_css('vbMoveDrawn'), part_css('Arm', 'Drawn'), part_css('Head', 'Drawn')]
 out.append("/* End of the Vault Boy's walk made by tools/vaultboy-moves.py. */")
 
