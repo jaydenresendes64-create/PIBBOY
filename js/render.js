@@ -70,29 +70,61 @@
   }
   var walkerOn = null;          // the outfit on show
   var walkerWatched = false;
+  // He stays hidden until the app is on show (js/main.js onShow: after the
+  // power-on screen and the RobCo boot), so his loop starts where the owner
+  // sees it, with a hello (greetWalker); until then it played unseen.
+  var walkerHeld = true;
   function syncWalker(){
     var walk = el('vaultboy-walk');
     if (!walk || !app.state) return;
     var tier = walkerTier(app.state.level);
-    if (tier!==walkerOn){
-      var first = walkerOn===null;
-      walkerOn = tier;
-      walk.setAttribute('data-tier', tier);
-      // Hidden for a moment so all his animations start again together (each
-      // outfit's walk has its own track). Not the first time: he comes out
-      // of hiding then, so they start together anyway, and the page isn't
-      // laid out once more before it's drawn.
-      if (!first){
-        walk.hidden = true;
-        void walk.offsetWidth;
-      }
-      walk.hidden = false;
-    }
     if (!walkerWatched){
       walkerWatched = true;
       window.addEventListener('resize', placeWalker);
+      walk.addEventListener('animationend', function(e){ if (e.animationName==='vbHello') endHello(); });
     }
+    if (tier!==walkerOn){
+      walkerOn = tier;
+      walk.setAttribute('data-tier', tier);
+      if (walkerHeld) return;
+      // Hidden for a moment so all his animations start again together (each
+      // outfit's walk has its own track).
+      endHello();
+      walk.hidden = true;
+      void walk.offsetWidth;
+      walk.hidden = false;
+    }
+    if (walkerHeld) return;
     if (window.requestAnimationFrame) window.requestAnimationFrame(placeWalker);
+  }
+  // The app is on show (the first time, or back after a long while away):
+  // he comes out, his loop from its start, and an outfit with a drawn turn
+  // (css --vb-hello, from tools/vaultboy-moves.py) waves first: the loop held
+  // at its start while the strip shows the hello (data-hello), then let go on
+  // the same thumbs-up. Never with Reduce Motion.
+  var HELLO_MS = 1030, helloTimer = null;
+  function greetWalker(){
+    walkerHeld = false;
+    var walk = el('vaultboy-walk');
+    if (!walk || !app.state) return;
+    if (walkerOn===null) syncWalker();
+    endHello();
+    walk.hidden = true;
+    void walk.offsetWidth;
+    walk.hidden = false;
+    var hello = !ST.stayStill() && window.getComputedStyle &&
+      window.getComputedStyle(walk).getPropertyValue('--vb-hello').trim()==='1';
+    if (hello){
+      walk.setAttribute('data-hello', '');
+      helloTimer = setTimeout(endHello, HELLO_MS + 600);   // in case its end never comes
+    }
+    placeWalker();
+  }
+  function endHello(){
+    clearTimeout(helloTimer);
+    helloTimer = null;
+    var walk = el('vaultboy-walk');
+    if (walk && walk.hasAttribute && walk.hasAttribute('data-hello')) walk.removeAttribute('data-hello');
   }
   // He keeps to the stretch of the gauge right of the name, the subtitle and
   // the level (whatever is as high as he is), WALK_GAP from them. His steps
@@ -1220,6 +1252,7 @@
     showConflictWarning: showConflictWarning,
     showLoadError: showLoadError,
     showNewerVersion: showNewerVersion,
+    greetWalker: greetWalker,
     clearTyped: clearTyped,
     playCheck: playCheck,
     switchTab: switchTab,

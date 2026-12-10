@@ -30,7 +30,7 @@ test('the outfit for each level: the original Vault Boy for 1-4, a new outfit at
   assert.deepEqual([50, 55, 60, 80, 999].map(tier), Array(5).fill('50'));
 });
 
-test('renderHeader shows him from level 1 and changes the outfit only with the tier', () => {
+test('renderHeader dresses him from level 1, hidden until the app is on show; then the outfit changes only with the tier', () => {
   const a = loadApp({ files: FILES.render });
   const ST = a.ST;
   ST.app.state = ST.defaultState();
@@ -41,17 +41,74 @@ test('renderHeader shows him from level 1 and changes the outfit only with the t
   let layouts = 0;
   Object.defineProperty(walk, 'offsetWidth', { get: () => { layouts++; return 0; } });
   const at = level => { ST.app.state.level = level; ST.render.renderHeader(); return walk.hidden; };
-  assert.equal(at(1), false);
+  assert.equal(at(1), true, 'under the power-on screen and the boot: not yet');
   assert.deepEqual(set, ['data-tier=00']);
-  assert.equal(layouts, 0, 'his first show lays nothing out early: his animations start together anyway');
-  at(2); at(4);
-  assert.deepEqual(set, ['data-tier=00']);                       // the same tier: untouched
-  at(5);                                                         // level 5: the first new outfit
-  assert.deepEqual(set, ['data-tier=00', 'data-tier=05']);
-  assert.equal(layouts, 1, 'a new outfit: hidden a moment, so his animations start again together');
+  at(5);
+  assert.equal(walk.hidden, true, 'a new outfit while he waits: still hidden');
+  assert.equal(layouts, 0);
+  ST.render.greetWalker();                                        // js/main.js: nothing covers the app
   assert.equal(walk.hidden, false);
-  [9, 15, 25, 35, 55, 80].forEach(at);
-  assert.deepEqual(set, ['data-tier=00', 'data-tier=05', 'data-tier=10', 'data-tier=20', 'data-tier=30', 'data-tier=50']);
+  assert.equal(layouts, 1, 'out of hiding: his animations from their start');
+  at(6); at(9);
+  assert.deepEqual(set.filter(x => /tier/.test(x)), ['data-tier=00', 'data-tier=05']);   // the same tier: untouched
+  assert.equal(layouts, 1);
+  at(10);                                                        // a new outfit: hidden a moment, they start again together
+  assert.equal(layouts, 2);
+  assert.equal(walk.hidden, false);
+  [15, 25, 35, 55, 80].forEach(at);
+  assert.deepEqual(set.filter(x => /tier/.test(x)), ['data-tier=00', 'data-tier=05', 'data-tier=10', 'data-tier=20', 'data-tier=30', 'data-tier=50']);
+});
+
+test('the hello: an outfit with a drawn turn waves when he comes out (the loop held meanwhile), never with Reduce Motion; its end lets the loop go', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const hello = (level, still, end) => {
+    const a = loadApp({ files: FILES.render });
+    const ST = a.ST;
+    ST.app.state = ST.defaultState();
+    ST.app.state.level = level;
+    if (still) a.context.matchMedia = () => ({ matches: true, addEventListener() {} });
+    ST.stayStill = () => !!still;
+    const walk = a.context.document.getElementById('vaultboy-walk');
+    walk.hidden = true;
+    const attrs = new Set(), listeners = {};
+    walk.setAttribute = k => attrs.add(k);
+    walk.removeAttribute = k => attrs.delete(k);
+    walk.hasAttribute = k => attrs.has(k);
+    walk.addEventListener = (type, fn) => { listeners[type] = fn; };
+    const tier = ST.render.walkerTier(level);
+    a.context.getComputedStyle = () => ({ getPropertyValue: k => (k === '--vb-hello' && new RegExp('\\.vaultboy\\[data-tier="' + tier + '"\\]\\{[^}]*--vb-hello:1;').test(css) ? ' 1' : '') });
+    ST.render.renderHeader();
+    assert.ok(!attrs.has('data-hello'), 'not while he waits to come out');
+    ST.render.greetWalker();
+    const waved = attrs.has('data-hello');
+    if (end === 'event') listeners.animationend({ animationName: 'vbHello' });
+    if (end === 'other') listeners.animationend({ animationName: 'vbStrip05' });
+    if (end === 'timer') t.mock.timers.tick(5000);
+    return [waved, attrs.has('data-hello')];
+  };
+  assert.deepEqual(hello(2, false), [true, true], 'level 2: he waves');
+  assert.deepEqual(hello(5, false), [true, true]);
+  assert.deepEqual(hello(12, false), [true, true], 'level 10 has the drawings too');
+  assert.deepEqual(hello(20, false), [false, false], 'level 20: no drawn turn, no hello');
+  assert.deepEqual(hello(2, true), [false, false], 'Reduce Motion: he stands still');
+  assert.deepEqual(hello(2, false, 'event'), [true, false], 'the hello\'s end: the loop goes on');
+  assert.deepEqual(hello(2, false, 'other'), [true, true], 'another animation\'s end: no');
+  assert.deepEqual(hello(2, false, 'timer'), [true, false], 'its end never came: let go anyway');
+});
+
+test('the hello in the CSS (tools/vaultboy-moves.py): the loop held at its start, the strip from the front to the open hand, its fingers curling, the thumbs-up; on the outfits with a drawn turn', () => {
+  assert.match(css, /#vaultboy-walk\[data-hello\], #vaultboy-walk\[data-hello\] \*\{ animation-play-state:paused; \}/);
+  assert.match(css, /#vaultboy-walk\[data-hello\] \.vb-strip\{ animation:vbHello 1\.03s linear both; \}/);
+  const keys = [...css.match(/@keyframes vbHello\{(.*)\}/)[1].matchAll(/([\d.]+)%\{ transform:translateX\(-([\d.]+)%\);/g)].map(m => [+m[1], Math.round(+m[2] * 23 / 100)]);
+  assert.deepEqual(keys.map(k => k[1]), [19, 20, 21, 20, 21, 20, 21, 22], 'its drawings');
+  assert.equal(keys[keys.length - 1][0], 100, 'it ends on the thumbs-up the loop starts on');
+  assert.match(rule('.vaultboy[data-tier="05"] .vb-strip'), /animation:vbStrip05 11s/);
+  assert.match(css, /@keyframes vbStrip05\{ 0%\{ transform:translateX\(-95\.6522%\);/, 'the loop starts on drawing 22');
+  ['00', '05', '10'].forEach(t => assert.match(css, new RegExp('\\.vaultboy\\[data-tier="' + t + '"\\]\\{ --vb-span:[\\d.]+; --vb-hello:1; \\}'), t));
+  ['20', '30', '50'].forEach(t => assert.ok(!new RegExp('\\.vaultboy\\[data-tier="' + t + '"\\]\\{[^}]*--vb-hello').test(css), t));
+  // The same hello in render.js's wait.
+  const ms = +read('js/render.js').match(/HELLO_MS = (\d+)/)[1];
+  assert.equal(ms, 1030);
 });
 
 test('his stretch of the gauge starts right of the text as high as he is; short, his steps shrink; long, his walk sits in its middle', () => {
@@ -461,7 +518,7 @@ function pngPixels(f) {
   return { w, h, rgba };
 }
 
-['05', '10'].forEach(tier => test('the drawn walk and turn are cleanly cut out (the owner: "mal découpé, tout autour de lui"): solid inside, no pale rim: level ' + tier, () => {
+['00', '05', '10'].forEach(tier => test('the drawn walk and turn are cleanly cut out (the owner: "mal découpé, tout autour de lui"): solid inside, no pale rim: level ' + tier, () => {
   const { w, h, rgba } = pngPixels('images/vaultboy/walk-lvl' + tier + '.png');
   const alpha = i => rgba[4 * i + 3], Y = i => 0.299 * rgba[4 * i] + 0.587 * rgba[4 * i + 1] + 0.114 * rgba[4 * i + 2];
   let near = new Uint8Array(w * h);                                // the clear ground and 2px round it
@@ -484,12 +541,37 @@ function pngPixels(f) {
   assert.ok(seeThrough <= inside / 100, 'he is solid inside: ' + seeThrough + ' see-through of ' + inside);
 }));
 
+test('levels 1-4: their strip is level 5\'s drawings, then his own picture (images/mascot.png) as the turn\'s last drawing, just where the parts stand (no pop when they take over)', () => {
+  const s = pngPixels('images/vaultboy/walk-lvl00.png'), f = pngPixels('images/vaultboy/walk-lvl05.png'), m = pngPixels('images/mascot.png');
+  const cell = 325, n = s.w / cell;
+  assert.equal(n, 23); assert.equal(s.h, f.h); assert.equal(s.w, f.w);
+  let off = 0;
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < (n - 1) * cell; x++) {
+    const i = 4 * (y * s.w + x);
+    for (let c = 0; c < 4; c++) off = Math.max(off, Math.abs(s.rgba[i + c] - f.rgba[i + c]));
+  }
+  assert.ok(off <= 6, 'the walk and the turn up to the thumbs-up are level 5\'s (only the palette rounds): ' + off);
+  const box = (img, x0, w) => {                                   // his solid outline: left, right, top, bottom
+    let l = Infinity, r = -1, t = Infinity, b = -1;
+    for (let y = 0; y < img.h; y++) for (let x = 0; x < w; x++) if (img.rgba[4 * (y * img.w + x0 + x) + 3] >= 128) {
+      l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); b = Math.max(b, y + 1);
+    }
+    return [l, r, t, b];
+  };
+  const walk = rule('.vaultboy[data-tier="00"] .vb-walk'), pc = k => parseFloat(walk.match(new RegExp('(?:^|[ ;])' + k + ':(-?[\\d.]+)%'))[1]) / 100;
+  const [l, r, t, b] = box(s, (n - 1) * cell, cell), own = box(m, 0, m.w);
+  assert.equal(m.w, 288); assert.equal(m.h, 408);                // his parts' frame, in images/mascot.png's px
+  const onPage = [(pc('left') + l / cell * pc('width')) * 288, (pc('left') + r / cell * pc('width')) * 288,
+    (pc('top') + t / s.h * pc('height')) * 408, (pc('top') + b / s.h * pc('height')) * 408];
+  onPage.forEach((v, i) => assert.ok(Math.abs(v - own[i]) < 0.75, 'the last drawing on his picture: ' + onPage.map(x => x.toFixed(1)) + ' vs ' + own));
+});
+
 test('levels 1-4 walk with level 5\'s drawings: as big on the page, the front sole on the gauge, the belt over the original\'s; his own track, the same drawings and timing', () => {
   const walkData = JSON.parse(read('tools/vaultboy-walk.json'))['05'];
   const t = '.vaultboy[data-tier="00"]';
   const walk = rule(t + ' .vb-walk');
   assert.match(walk, /animation:vbWalk05 11s linear infinite, mascotBreathe 4\.2s ease-in-out infinite;/);
-  assert.match(rule(t + ' .vb-strip'), /^ width:2300%; background-image:url\(\.\.\/images\/vaultboy\/walk-lvl05\.png\); animation:vbStrip05 11s linear infinite; $/);
+  assert.match(rule(t + ' .vb-strip'), /^ width:2300%; background-image:url\(\.\.\/images\/vaultboy\/walk-lvl00\.png\); animation:vbStrip05 11s linear infinite; $/);
   const pc = k => parseFloat(walk.match(new RegExp('(?:^|[ ;])' + k + ':(-?[\\d.]+)%'))[1]) / 100;
   assert.match(css, /\.vaultboy\[data-tier="00"\] \.vb-breathe\{ transform-origin:52% 96\.3%; \}/);
   assert.ok(Math.abs(pc('top') + pc('height') * parseFloat(walk.match(/transform-origin:[\d.]+% ([\d.]+)%;/)[1]) / 100 - 0.963) < 0.0005, 'the drawings breathe from his parts\' point');
@@ -509,7 +591,7 @@ test('levels 1-4 walk with level 5\'s drawings: as big on the page, the front so
   const a = x('vbTrack05'), b = x('vbTrack00');
   assert.deepEqual(b.map(k => k.at), a.map(k => k.at));
   a.forEach((k, i) => assert.ok(Math.abs(b[i].x - k.x * h05 / h00) < 0.0002, 'the same distance on the page at ' + (k.at * 11000).toFixed(0) + 'ms'));
-  const span = +css.match(/\.vaultboy\[data-tier="00"\]\{ --vb-span:([\d.]+); \}/)[1];
+  const span = +css.match(/\.vaultboy\[data-tier="00"\]\{ --vb-span:([\d.]+);/)[1];
   assert.ok(Math.abs(span - Math.max(...b.map(k => k.x))) < 1e-9, '--vb-span: as far as he goes');
 });
 

@@ -243,7 +243,9 @@ images/vaultboy/    the Vault Boy walking on the level gauge (the hand on his hi
                     knees (js/render.js syncWalker);
                     walk-lvl05.png, the level 5 outfit's walk as 16 amber drawings (Gemini's 8 and an
                     in-between after each, made by tools/vaultboy-walk.py), shown in turn while he walks,
-                    at levels 1-9 (walk-lvl05-source.webp: the sheet of poses they come from, not loaded);
+                    at levels 5-9 (walk-lvl05-source.webp: the sheet of poses they come from, not loaded);
+                    walk-lvl00.png, the same drawings at levels 1-4, the turn's last one his own picture
+                    (mascot.png, put in by tools/vaultboy-moves.py) so nothing jumps when he stops;
                     walk-lvl10.png, the same drawings with his sunglasses on (from lvl10.png, put on
                     each head by tools/vaultboy-walk.py), at levels 10-19
 images/mascot.png   the old corner mascot's picture (288x408), the source of his parts (hidden since 2026-10-10)

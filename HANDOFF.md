@@ -585,8 +585,8 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   the page as level 5, ground on his `--vb-feet`, belt over his, the same distance on the page at
   every key.
   **Level 10 walks with drawings too (2026-12-10; the owner doesn't want to animate him themselves,
-  from level 1 to 10, and approved the whole plan: "Oui, fais tout"; only this step of the plan was
-  built, the rest is listed in §7):** no new drawing and no Gemini:
+  from level 1 to 10, and approved the whole plan: "Oui, fais tout"; what else was built is below,
+  what wasn't is in §7):** no new drawing and no Gemini:
   `vaultboy-walk.py` puts lvl10.png's sunglasses on level 5's 23 drawings (`DRESSED = {'10': '05'}`)
   before anything else is done to them, and writes `images/vaultboy/walk-lvl10.png` (same size,
   places, steps and cut-out as walk-lvl05.png, which comes out byte for byte the same; the tool
@@ -612,6 +612,28 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   keyframes, every drawing level 5's below his head and with the sunglasses on, the last drawing's
   sunglasses over the parts' head unshifted, and the clean cut-out for both strips. Tiers 20, 30
   and 50 still walk in parts.
+  **He comes out and says hello (2026-12-10, same plan):** no new drawing, only the owner's own
+  pictures. render.js keeps `#vaultboy-walk` hidden (`walkerHeld`) until main.js `onShow()` finds
+  nothing covering the app (`covered()`: the power-on screen, the tube lighting up, the RobCo boot,
+  or `ST.boot.pending()` while the boot waits for the saved data and the weather), then calls
+  `ST.render.greetWalker()`: his loop starts from its beginning where the owner sees it. An outfit
+  with a drawn turn (css `--vb-hello:1`: tiers 00, 05, 10) waves first: `data-hello` pauses every
+  loop on him (`animation-play-state:paused`) while the strip plays `vbHello` (1.03 s: the turn's
+  raised hand, then hand and fist in turn, then the thumbs-up the loop starts on; `HELLO` in
+  vaultboy-moves.py); `animationend` (or a timer 600 ms later) takes `data-hello` off. Never with
+  Reduce Motion; tiers 20+ just come out. Back in the app after 30 min or more away
+  (`GREET_AWAY_MS`), he says hello again. `afterBoot()` now uses the same `covered()`, so the
+  bobblehead banners no longer show in the moment between the tube and the RobCo screen.
+  **Level 2 without the pop (same day):** at levels 1-4 the face used to change from level 5's
+  drawing to the owner's own picture in one frame where the parts take over (1.855 s, 6.915 s).
+  Tier 00 now has its own strip, `images/vaultboy/walk-lvl00.png` (`REST` and `rest_strip()` in
+  vaultboy-moves.py): level 5's drawings, except the turn's last one (the thumbs-up), which is
+  `images/mascot.png` itself, laid where `borrow_box()` puts the cell, so it falls exactly on the
+  parts. The change now happens in the turn (fist, then thumbs-up), and the hand-over is the same
+  picture on both sides. Tested: the strip is level 5's up to that drawing (palette rounding ≤ 6),
+  the last drawing's outline on mascot.png's within 0.75 px, the clean cut-out, and the hello's
+  rules, frames and timing. Checked in Chromium (power-on on and off, levels 2/5/10/20, Reduce
+  Motion): hidden under the screens, the wave, then the loop; no errors.
   Markup: `#vaultboy-walk > .vb-track > .vb-move > .vb-body > .vb-breathe > .vb` parts, right after
   `.xp-gauge`; boots on the gauge's top (`margin-top: -14px - --vb-lane - --vb-feet` of the 100px
   frame, `--vb-feet` = the front sole, 411/420; 84px under 360px). render.js: `walkerTier(level)`
@@ -766,6 +788,8 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
    - He really walks on the 3D gauge: boots planted, no sliding, arms and legs in turn (2026-10-11);
      drawn poses rather than CSS tricks ("les poses dessinées c mieux"), in-betweens made by us.
    - He walks toward the hand on his hip, not the thumbs-up side (2026-10-11).
+   - He comes out only once the power-on and RobCo screens are gone, and waves hello (levels 1-19,
+     never with Reduce Motion); at level 2 his face never changes in one frame (2026-12-10).
    - Hips and knees smooth, never square (2026-10-11).
    - Fluid and cartoon-like, like Fallout's Vault Boy (2026-09-30); precise, even moves (2026-10-11:
      "il marche comme un infirme" was a bug).
@@ -826,9 +850,6 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   (1 − swing) × his stride each walk. Measured 2026-12-10 (Chromium, level 10): about 5 px at
   365 px wide, 10 px at 340-360, 30 px at 320; none from 375 up. Level 2 (wider frame) has swing
   0.917 at 375 (about 5 px). Before 2026-12-10, level 10 walked in parts there (boots within ~1 px).
-- Level 2: at each hand-over between the drawings and the parts (1.855 s, 6.915 s, and the loop's
-  end), the drawn face changes to the parts' face in one frame (outline IoU 0.936; between two
-  standing frames 0.997). Older than 2026-12-10; not fixed.
 
 ## 7. Pending / waiting on the owner
 
@@ -866,13 +887,11 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   `css/terminal.css`,
   `js/tilt.js` (its `mascot` layer), `js/events.js` (`ST.mascot.onTab`), `js/main.js`
   (`ST.mascot.init`), `sw.js` `APP_SHELL`, README/HANDOFF.
-- **The Vault Boy plan of 2026-12-10 ("Oui, fais tout", "Oui, un petit rebond"): mostly NOT
-  built.** Only level 10's walk in drawings was done (§3). Not built: his reveal once the power-on
-  and RobCo screens are gone (today he loops unseen under them; `afterBoot` in js/main.js can also
-  fire in the gap before the RobCo screen appears), the weight in the turn, the surprise gestures,
-  the small bounce when a quest is ticked and the hop after a main quest. The steps that would
-  have animated him were stopped (they meant new Vault Boy animation); nothing in js/ connects a
-  reward to him. Whether to go on with them is the owner's call.
+- **The Vault Boy plan of 2026-12-10 ("Oui, fais tout", "Oui, un petit rebond"):** built: level
+  10's walk in drawings, his coming out after the screens with a hello, level 2 without the pop
+  (§3). Done with the owner's own pictures only, nothing new drawn. Not built yet: the weight in
+  the turn, the surprise gestures, the small bounce when a quest is ticked and the hop after a
+  main quest.
 - Deferred: "PIBBOY 2.0" roadmap (reward engine, custom skills with XP, weekly/auto quests,
   achievements, dashboard). Owner chose to polish V1 first.
 

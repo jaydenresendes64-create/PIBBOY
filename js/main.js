@@ -33,6 +33,7 @@
       ST.storage.requestPersistence();
       remindBackup();
       afterBoot(ST.events.checkBobbleheads);      // the ones this save already earned
+      onShow(ST.render.greetWalker);              // the Vault Boy comes out, with a hello
     }, function(){
       ST.render.switchTab('status');
       ST.render.showLoadError();
@@ -44,8 +45,11 @@
     });
 
     document.addEventListener('visibilitychange', function(){
-      if (document.visibilityState==='hidden') leaving();
-      else newDay();
+      if (document.visibilityState==='hidden'){ leaving(); awayAt = Date.now(); return; }
+      newDay();
+      // Back after a long while: the Vault Boy says hello again.
+      if (awayAt!==null && ST.app.state && Date.now()-awayAt>=GREET_AWAY_MS) onShow(ST.render.greetWalker);
+      awayAt = null;
     });
     window.addEventListener('pagehide', leaving);
     // A new day opens daily quests and streak check-ins again, even when the
@@ -67,15 +71,27 @@
     if (ST.app.state) ST.events.checkBobbleheads();
   }
 
+  var awayAt = null, GREET_AWAY_MS = 30*60*1000;
+
+  // Something covers the app: the power-on screen, the tube lighting up, the
+  // RobCo boot, or the moment between them (it waits for the saved data and
+  // the weather before it shows: ST.boot.pending).
+  function covered(){
+    return !!(document.getElementById('power-on') || document.querySelector('.robco') ||
+      document.querySelector('.crt-power-on') || (ST.boot && ST.boot.pending && ST.boot.pending()));
+  }
+  // Runs `fn` as soon as the app is on show (at most a minute later).
+  function onShow(fn, every){
+    var waited = 0;
+    (function check(){
+      if (covered() && waited<60000){ waited += every || 100; setTimeout(check, every || 100); return; }
+      fn();
+    })();
+  }
   // Runs `fn` once the app is on show: after the power-on screen and the
   // RobCo boot, so its banners aren't hidden under them.
   function afterBoot(fn){
-    var waited = 0;
-    (function check(){
-      var covered = document.getElementById('power-on') || document.querySelector('.robco');
-      if (covered && waited<60000){ waited += 400; setTimeout(check, 400); return; }
-      setTimeout(fn, 600);
-    })();
+    onShow(function(){ setTimeout(fn, 600); }, 400);
   }
 
   // Everything lives on this phone: when a backup is due (ST.backupDue), a
