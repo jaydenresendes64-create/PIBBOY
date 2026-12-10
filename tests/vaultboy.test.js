@@ -393,6 +393,23 @@ test('level 10 walks with level 5\'s drawings, his sunglasses on (made by tools/
     assert.equal(moved, 0, 'drawing ' + f + ' is level 5\'s below his head');
     assert.ok(changed > 500, 'drawing ' + f + ' has the sunglasses on: ' + changed + ' px');
   }
+  // Seen from three-quarters (the walk and the turn's first 3), the far lens
+  // is whole: as tall as the near one, not cut at the nose line.
+  for (let f = 0; f < w05.frames + 3; f++) {
+    const cols = [];
+    for (let x = f * fw; x < (f + 1) * fw; x++) {
+      let n = 0;
+      for (let y = 0; y < 130; y++) {
+        const i = 4 * (y * a.w + x);
+        if (Math.abs(a.rgba[i] - b.rgba[i]) + Math.abs(a.rgba[i + 1] - b.rgba[i + 1]) > 120) n++;
+      }
+      if (n) cols.push([x, n]);
+    }
+    const x0 = cols[0][0], x1 = cols[cols.length - 1][0], span = x1 - x0;
+    const tallest = (from, to) => Math.max(...cols.filter(([x]) => x >= from && x <= to).map(([, n]) => n));
+    const near = tallest(x0, x0 + 0.65 * span), far = tallest(x1 - 0.2 * span, x1);
+    assert.ok(far >= 0.8 * near, 'drawing ' + f + ': the far lens as tall as the near one (' + far + ' / ' + near + ' px)');
+  }
   // The turn's last drawing hands over to the parts: its sunglasses just
   // where the parts' head has them (no jump when they take over).
   const parts = pngPixels('images/vaultboy/parts-lvl10.png'), last = w05.frames + w05.turn - 1;

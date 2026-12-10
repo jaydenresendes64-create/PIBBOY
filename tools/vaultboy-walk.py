@@ -635,7 +635,7 @@ def dressed(cell, head, glasses, size):
         sx = np.interp(u, [n0, n1, f0, f1], k, left=-1e3, right=1e3)
         lenses = sampled(glasses, sx, L[1] + v / s)
         (ax, ay), (bx, by) = head['nose']
-        behind = (xs - ax) * (by - ay) - (ys - ay) * (bx - ax) > 0  # left of the nose line
+        behind = (xs - ax) * (by - ay) - (ys - ay) * (bx - ax) < 0  # left of the nose line (> 0: right of it)
         lenses[(sx > k[2] - 1) & behind & (ys > ay + 2 * s)] = 0
         # the near temple: lvl10.png's, turned round (its far side on our
         # side), from the near lens's hinge back to the top of his ear

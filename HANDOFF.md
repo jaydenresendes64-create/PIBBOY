@@ -598,8 +598,9 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   similarity from lvl05.png's irises to its own; a head turned three-quarters (the walk and turn
   cells 0-2: cell 2 still faces right, so it's done this way too) gets each part where it would be:
   the near lens a little wider (`NEAR` 1.1), the bridge on his nose, the far lens squeezed between
-  the bridge and his face's edge (meant: its inner corner hidden left of the nose line below the
-  bridge; known bug, §6: the mask is on the wrong side and cuts the lens's lower half), the near temple
+  the bridge and his face's edge (its inner corner hidden left of the nose line below the bridge;
+  until 2026-12-10 evening the mask was on the wrong side and cut the lens's lower half off, now
+  tested: the far lens at least 0.8 as tall as the near one on every three-quarter drawing), the near temple
   (lvl10.png's, turned round) from the near lens back to his ear. The size is the mean of the eye
   distance and the head's height (hair top to eyes) against lvl05.png's. The turn's last drawing
   has them placed by lvl05.png's irises brought back into the drawing as the strip lays it (its
@@ -825,10 +826,6 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   (1 − swing) × his stride each walk. Measured 2026-12-10 (Chromium, level 10): about 5 px at
   365 px wide, 10 px at 340-360, 30 px at 320; none from 375 up. Level 2 (wider frame) has swing
   0.917 at 375 (about 5 px). Before 2026-12-10, level 10 walked in parts there (boots within ~1 px).
-- Level 10's walk-lvl10.png (2026-12-10): on the 19 drawings turned three-quarters (walk 0-15,
-  turn 0-2), the far lens's lower half is missing. In `tools/vaultboy-walk.py` `dressed()`, the
-  `behind` test (`… > 0`) is true on our right of the nose line (y points down), so it clears the
-  lens itself instead of its inner corner. The test (`changed > 500` px a drawing) doesn't see it.
 - Level 2: at each hand-over between the drawings and the parts (1.855 s, 6.915 s, and the loop's
   end), the drawn face changes to the parts' face in one frame (outline IoU 0.936; between two
   standing frames 0.997). Older than 2026-12-10; not fixed.
