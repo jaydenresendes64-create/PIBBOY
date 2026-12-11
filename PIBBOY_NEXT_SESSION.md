@@ -18,20 +18,22 @@
   today · best N days" after a missed day; a day-streak quest can ask for N taps a day (lights and
   "3/5 today", −1, and between midnight and 4:00 "Last night / Today" so a late tap keeps the run).
   The owner adds their own quest with it (QUESTS → + New main quest). HANDOFF §3 (QUESTS).
-- **The Vault Boy plan** (2026-12-10, the owner: "Oui, fais tout", "Oui, un petit rebond"; on branch
-  `claude/laughing-dijkstra-14x4dd`, not merged): level 10 walks in drawings with his sunglasses; he
-  comes out once the power-on and RobCo screens are gone and waves (levels 1-19); level 2's face no
-  longer changes in one frame. Only the owner's own pictures, nothing new drawn. Still to build: the
-  bounce on a tick and the hop on a main quest, the weight in the turn, the surprise gestures.
-- **Main quests pinned on top and dragged in order** (2026-12-11, the owner's ask; on the same branch,
-  not merged): a pin and a grip on each main quest card (HANDOFF §3 QUESTS). Not tried on a real iPhone.
+- **The Vault Boy plan** (2026-12-10, the owner: "Oui, fais tout", "Oui, un petit rebond"): merged by
+  the owner (PR #48, live through GitHub Pages; not yet seen on the iPhone): level 10 walks in drawings
+  with his sunglasses; he comes out once the power-on and RobCo screens are gone and waves (levels
+  1-19); level 2's face no longer changes in one frame. Only the owner's own pictures, nothing new
+  drawn. The bounce, the hop, the weight and the surprise gestures were dropped: no more animating of
+  this character (it is Fallout's Vault Boy); offered instead: a mascot of the owner's own design, or
+  the bounce on the XP bar or the quest row.
+- **Main quests pinned on top and dragged in order** (2026-12-11, the owner's ask): merged by the
+  owner (PR #48): a pin and a grip on each main quest card (HANDOFF §3 QUESTS). Not tried on a real iPhone.
 - Next, from the 2026-12-08 audit (the owner decides one at a time; ask before building): the urge
   decoder one tap from opening, an alarm at zero with the phone locked (a Shortcut), a welcome back
   after days away, quest steps, a shorter VITALS. (A missed day still starts a new run: only its
   words changed.)
-- `node --test`: 460 pass, 0 fail (UTC and Toronto; the 393 before the rad level passed in 10 time zones). Random but repeatable tests:
+- `node --test`: 462 pass, 0 fail (UTC and Toronto; the 393 before the rad level passed in 10 time zones). Random but repeatable tests:
   `tests/fuzz.test.js` (a backup damaged 400 ways), `tests/actions.test.js` (1,200 actions, the
-  numbers add up). Expect 460: a lower total means a test file was lost (it happened once).
+  numbers add up). Expect 462: a lower total means a test file was lost (it happened once).
 - Checked, nothing to fix: landscape, accessible names, focus rings, a long session (no leak), a
   year's backup (575 KB, under the 5 MB import limit), date formatting at opening.
 - `sw.js` VERSION is a hash of the app files: after any app file change run `node tools/stamp-sw.js`
