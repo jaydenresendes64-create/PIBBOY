@@ -65,12 +65,16 @@
     checkPlaying = true;
     playingKey = tapKey(btn);
     R.playCheck(btn, function(){
-      checkPlaying = false;
-      playingKey = '';
-      renderStatus();
-      renderQuests();
-      if (then) then();
-      runQueued();
+      // A main quest being dragged keeps its list until the finger lifts
+      // (js/reorder.js whenIdle); taps keep waiting meanwhile.
+      (ST.reorder ? ST.reorder.whenIdle : function(f){ f(); })(function(){
+        checkPlaying = false;
+        playingKey = '';
+        renderStatus();
+        renderQuests();
+        if (then) then();
+        runQueued();
+      });
     });
   }
   // A daily quest ticked, from its ○ in QUESTS or VITALS' NEXT line: its

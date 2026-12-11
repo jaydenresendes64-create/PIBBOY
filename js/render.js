@@ -656,13 +656,14 @@
     var html = '<div class="main-quest-card'+(m.questName?' has-name':'')+(m.completed?' completed':'')+(pinned?' pinned':'')+'" data-id="'+attr(m.id)+'">'+
       '<div class="main-quest-head">'+
         questTitleHtml('main', m)+
-        (m.completed ? '<span class="badge">Completed</span>' : '')+
         // Pinned on top of the list (ST.pinMain); the grip drags it up or
         // down, or moves it with the arrow keys (js/reorder.js).
         '<button class="pin-btn" data-action="main-pin" data-id="'+attr(m.id)+'" aria-pressed="'+pinned+'" aria-label="'+(pinned?'Unpin':'Pin on top')+': '+about(m.questName, m.title)+'">'+PIN_ICON+'</button>'+
         '<button class="grip-btn" data-reorder="main" data-id="'+attr(m.id)+'" aria-label="Move: '+about(m.questName, m.title)+'. Drag, or use the up and down arrow keys" title="Drag to move">'+GRIP_ICON+'</button>'+
         '<button class="remove-btn" data-action="main-remove" data-id="'+attr(m.id)+'" aria-label="Remove main quest: '+about(m.questName, m.title)+'">&times;</button>'+
       '</div>'+
+      // On its own line: the head keeps its width for the name (320px).
+      (m.completed ? '<span class="badge">Completed</span>' : '')+
       '<input autocomplete="off" enterkeyhint="done" type="text" class="main-title-input" data-id="'+attr(m.id)+'" maxlength="60" value="'+escapeHtml(m.title)+'" aria-label="Objective">'+
       (streak ? streakRowHtml(m) : caps ? capsRowHtml(m) : places ? placesRowHtml(m) :
         '<div class="progress-row">'+

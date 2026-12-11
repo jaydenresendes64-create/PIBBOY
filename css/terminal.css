@@ -1006,7 +1006,7 @@ input[type=range]::-moz-range-thumb{
 .main-quest-card + .main-quest-card{ margin-top:10px; }
 .main-quest-head{ display:flex; align-items:flex-start; gap:8px; margin-bottom:6px; }
 .main-quest-head > :first-child{ flex:1 1 auto; min-width:0; }
-.main-quest-head .badge{ align-self:center; margin-left:0; text-transform:uppercase; letter-spacing:0.08em; }
+.main-quest-card > .badge{ display:inline-block; margin:0 0 6px; text-transform:uppercase; letter-spacing:0.08em; }
 .main-quest-head .remove-btn{ flex:0 0 auto; margin:-2px -4px 0 0; }
 /* Pin on top and the grip that drags a main quest up or down (js/reorder.js). The
    grip keeps the finger to itself (touch-action:none): the page doesn't scroll under it. */
@@ -1195,6 +1195,7 @@ body.reordering{ -webkit-user-select:none; user-select:none; cursor:grabbing; }
 .pin-btn::before, .grip-btn::before{ content:''; position:absolute; }
 .remove-btn::before{ inset:-7px; }                             /* 26 -> 40 */
 .pin-btn::before, .grip-btn::before{ inset:-7px -4px; }        /* 28 -> 36 x 40: 8px apart, as the head's gap */
+.main-quest-head .remove-btn::before{ left:-4px; }             /* stops at the gap's middle: the grip keeps its 36px */
 .move-btn::before{ inset:-7px -4px; }                          /* 26 -> 34 x 40: 8px from the remove button */
 .complete-btn::before{ inset:-5px; }                           /* 30 -> 40 */
 .bonus-item .complete-btn::before{ inset:-5px -8px; }          /* 24 -> 40 x 34: bonus rows are 34px apart */

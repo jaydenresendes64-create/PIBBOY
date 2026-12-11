@@ -272,3 +272,51 @@ test('slot(): a dragged card takes a card\'s place once its edge passes that car
   assert.equal(ST.reorder.slot(centres, 3, 260, 360, 2, 3), 2);
   assert.equal(ST.reorder.slot([50, 260], 0, 210, 410, 0, 1), 1, 'a tall card reaches the end');
 });
+
+test('review fixes: a list drawn again mid-drag is not the one dropped on; a redraw waits for the finger; a lost grip ends the drag; under 8px it is a tap', () => {
+  const { ST, handlers, saves } = eventsApp();
+  withMains(ST, [quest('p', { pinned: true }), quest('a'), quest('b'), quest('c'), quest('d')]);
+  ST.events.setup();
+  ST.render.showNotice = () => {};
+  // drawn again mid-drag (another tab, a queued pin): nothing saved from the old list
+  let list = fakeList(ST, ['p', 'a', 'b', 'c', 'd']);
+  const d = list.children[4];
+  pointer(handlers, 'pointerdown', d.grip, 490);
+  pointer(handlers, 'pointermove', d.grip, 490 - 220);
+  ST.pinMain('c');
+  list.children.forEach(c => { c.isConnected = false; });
+  pointer(handlers, 'pointerup', d.grip, 490 - 220);
+  assert.deepEqual(ids(ST), ['p', 'c', 'a', 'b', 'd']);
+  assert.equal(saves.length, 0);
+  // a redraw asked for during a drag runs when it ends
+  list = fakeList(ST, ids(ST));
+  let ran = 0;
+  pointer(handlers, 'pointerdown', list.children[2].grip, 270);
+  ST.reorder.whenIdle(() => ran++);
+  assert.equal(ran, 0);
+  pointer(handlers, 'pointerup', list.children[2].grip, 270);
+  assert.equal(ran, 1);
+  ST.reorder.whenIdle(() => ran++);
+  assert.equal(ran, 2, 'no drag: at once');
+  // the grip taken away (lostpointercapture): the drag ends, the next one works
+  list = fakeList(ST, ids(ST));
+  pointer(handlers, 'pointerdown', list.children[2].grip, 270);
+  pointer(handlers, 'lostpointercapture', list.children[2].grip, 270);
+  assert.ok(!ST.reorder.dragging());
+  // under 8px of travel: a tap, even if that crosses a line
+  list = fakeList(ST, ids(ST));
+  pointer(handlers, 'pointerdown', list.children[2].grip, 270);
+  pointer(handlers, 'pointermove', list.children[2].grip, 263);
+  pointer(handlers, 'pointerup', list.children[2].grip, 263);
+  assert.deepEqual(ids(ST), ['p', 'c', 'a', 'b', 'd']);
+});
+
+test('a completed quest\'s badge sits under its name, not in the head with the pin, grip and ×', () => {
+  const app = loadApp({ files: FILES.render });
+  withMains(app.ST, [quest('done', { completed: true, progress: 100 })]);
+  app.ST.render.renderQuests();
+  const html = app.elements['tab-quests'].innerHTML;
+  const head = html.match(/<div class="main-quest-head">[\s\S]*?&times;<\/button><\/div>/)[0];
+  assert.ok(!head.includes('badge'));
+  assert.match(html, /&times;<\/button><\/div><span class="badge">Completed<\/span>/);
+});

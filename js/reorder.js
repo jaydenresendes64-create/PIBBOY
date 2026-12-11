@@ -19,6 +19,8 @@
   var SPEED = 14;             // px a frame at the very edge
   var drag = null;            // the drag under way (onDown)
   var moved = function(){};   // called with the quest's id once it moved (events.js)
+  var idle = [];              // what waits for the drag to end (whenIdle)
+  var MOVED = 8;              // px the finger must travel before it is a drag, not a tap
 
   function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
   function scrollTop(){ return window.scrollY || window.pageYOffset || 0; }
@@ -96,7 +98,11 @@
     var y = drag.clientY, h = window.innerHeight || 0, v = 0;
     if (y < EDGE) v = -SPEED*(1-Math.max(0, y)/EDGE);
     else if (y > h-EDGE) v = SPEED*(1-Math.max(0, h-y)/EDGE);
-    if (v){
+    // Only once the finger has really moved (a tap near the edge scrolls
+    // nothing), and not past the end of the card's part of the list.
+    var b = drag.boxes, dy = drag.clientY+scrollTop()-drag.startY;
+    if ((v>0 && dy>=b[drag.hi].bottom-b[drag.from].bottom) || (v<0 && dy<=b[drag.lo].top-b[drag.from].top)) v = 0;
+    if (v && drag.travelled>=MOVED){
       var before = scrollTop();
       window.scrollBy(0, v);
       if (scrollTop()!==before) follow();
@@ -114,14 +120,21 @@
     try { d.grip.releasePointerCapture(d.pointerId); } catch (err) {}
     d.cards.forEach(function(c){ c.style.transform = ''; c.classList.remove('dragging', 'making-room'); });
     document.body.classList.remove('reordering');
+    var waiting = idle;
+    idle = [];
+    waiting.forEach(function(fn){ fn(); });
     return d;
   }
+  // Runs `fn` now, or once the drag under way ends (a redraw of QUESTS
+  // waits: events.js afterCheck).
+  function whenIdle(fn){ if (drag) idle.push(fn); else fn(); }
 
   function onUp(e){
     if (!drag || e.pointerId!==drag.pointerId) return;
     var d = stop();
+    if (!d.card.isConnected) return;                    // the list was drawn again meanwhile: not that list
+    if (d.travelled<MOVED){ if (ST.render) ST.render.showNotice('Hold the grip and drag it up or down'); return; }
     if (d.to!==d.from && ST.moveMain(d.id, d.to)) moved(d.id);
-    else if (d.travelled<6 && ST.render) ST.render.showNotice('Hold the grip and drag it up or down');
   }
   function onCancel(e){
     if (drag && e.pointerId===drag.pointerId) stop();
@@ -143,8 +156,10 @@
     document.addEventListener('pointermove', onMove, {passive:false});
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onCancel);
+    // The grip taken off the page (the list drawn again): the drag ends.
+    document.addEventListener('lostpointercapture', onCancel);
     document.addEventListener('keydown', onKey);
   }
 
-  ST.reorder = { init: init, slot: slot, dragging: function(){ return !!drag; } };
+  ST.reorder = { init: init, slot: slot, whenIdle: whenIdle, dragging: function(){ return !!drag; } };
 })();
