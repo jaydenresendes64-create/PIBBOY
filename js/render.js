@@ -70,29 +70,61 @@
   }
   var walkerOn = null;          // the outfit on show
   var walkerWatched = false;
+  // He stays hidden until the app is on show (js/main.js onShow: after the
+  // power-on screen and the RobCo boot), so his loop starts where the owner
+  // sees it, with a hello (greetWalker); until then it played unseen.
+  var walkerHeld = true;
   function syncWalker(){
     var walk = el('vaultboy-walk');
     if (!walk || !app.state) return;
     var tier = walkerTier(app.state.level);
-    if (tier!==walkerOn){
-      var first = walkerOn===null;
-      walkerOn = tier;
-      walk.setAttribute('data-tier', tier);
-      // Hidden for a moment so all his animations start again together (each
-      // outfit's walk has its own track). Not the first time: he comes out
-      // of hiding then, so they start together anyway, and the page isn't
-      // laid out once more before it's drawn.
-      if (!first){
-        walk.hidden = true;
-        void walk.offsetWidth;
-      }
-      walk.hidden = false;
-    }
     if (!walkerWatched){
       walkerWatched = true;
       window.addEventListener('resize', placeWalker);
+      walk.addEventListener('animationend', function(e){ if (e.animationName==='vbHello') endHello(); });
     }
+    if (tier!==walkerOn){
+      walkerOn = tier;
+      walk.setAttribute('data-tier', tier);
+      if (walkerHeld) return;
+      // Hidden for a moment so all his animations start again together (each
+      // outfit's walk has its own track).
+      endHello();
+      walk.hidden = true;
+      void walk.offsetWidth;
+      walk.hidden = false;
+    }
+    if (walkerHeld) return;
     if (window.requestAnimationFrame) window.requestAnimationFrame(placeWalker);
+  }
+  // The app is on show (the first time, or back after a long while away):
+  // he comes out, his loop from its start, and an outfit with a drawn turn
+  // (css --vb-hello, from tools/vaultboy-moves.py) waves first: the loop held
+  // at its start while the strip shows the hello (data-hello), then let go on
+  // the same thumbs-up. Never with Reduce Motion.
+  var HELLO_MS = 1030, helloTimer = null;
+  function greetWalker(){
+    walkerHeld = false;
+    var walk = el('vaultboy-walk');
+    if (!walk || !app.state) return;
+    if (walkerOn===null) syncWalker();
+    endHello();
+    walk.hidden = true;
+    void walk.offsetWidth;
+    walk.hidden = false;
+    var hello = !ST.stayStill() && window.getComputedStyle &&
+      window.getComputedStyle(walk).getPropertyValue('--vb-hello').trim()==='1';
+    if (hello){
+      walk.setAttribute('data-hello', '');
+      helloTimer = setTimeout(endHello, HELLO_MS + 600);   // in case its end never comes
+    }
+    placeWalker();
+  }
+  function endHello(){
+    clearTimeout(helloTimer);
+    helloTimer = null;
+    var walk = el('vaultboy-walk');
+    if (walk && walk.hasAttribute && walk.hasAttribute('data-hello')) walk.removeAttribute('data-hello');
   }
   // He keeps to the stretch of the gauge right of the name, the subtitle and
   // the level (whatever is as high as he is), WALK_GAP from them. His steps
@@ -609,16 +641,29 @@
     }).join('');
   }
 
+  // A pushpin (filled amber when pinned: css .pin-btn[aria-pressed="true"]) and
+  // the grip's three lines, drawn in the text's colour.
+  var PIN_ICON = '<svg class="pin-icon" viewBox="0 0 16 16" aria-hidden="true">'+
+    '<path d="M5.5 1.5h5M6.5 1.5v4.2L4 9h8L9.5 5.7V1.5M8 9v5.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path class="pin-fill" d="M6.5 1.5h3v4.2L12 9H4l2.5-3.3z"/></svg>';
+  var GRIP_ICON = '<svg class="grip-icon" viewBox="0 0 16 16" aria-hidden="true">'+
+    '<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   function mainQuestHtml(m){
     var bonus = m.bonus || [];
     var streak = m.progressType==='streak';
     var caps = m.progressType==='caps', places = m.progressType==='places';
-    var html = '<div class="main-quest-card'+(m.questName?' has-name':'')+(m.completed?' completed':'')+'">'+
+    var pinned = m.pinned===true;
+    var html = '<div class="main-quest-card'+(m.questName?' has-name':'')+(m.completed?' completed':'')+(pinned?' pinned':'')+'" data-id="'+attr(m.id)+'">'+
       '<div class="main-quest-head">'+
         questTitleHtml('main', m)+
-        (m.completed ? '<span class="badge">Completed</span>' : '')+
+        // Pinned on top of the list (ST.pinMain); the grip drags it up or
+        // down, or moves it with the arrow keys (js/reorder.js).
+        '<button class="pin-btn" data-action="main-pin" data-id="'+attr(m.id)+'" aria-pressed="'+pinned+'" aria-label="'+(pinned?'Unpin':'Pin on top')+': '+about(m.questName, m.title)+'">'+PIN_ICON+'</button>'+
+        '<button class="grip-btn" data-reorder="main" data-id="'+attr(m.id)+'" aria-label="Move: '+about(m.questName, m.title)+'. Drag, or use the up and down arrow keys" title="Drag to move">'+GRIP_ICON+'</button>'+
         '<button class="remove-btn" data-action="main-remove" data-id="'+attr(m.id)+'" aria-label="Remove main quest: '+about(m.questName, m.title)+'">&times;</button>'+
       '</div>'+
+      // On its own line: the head keeps its width for the name (320px).
+      (m.completed ? '<span class="badge">Completed</span>' : '')+
       '<input autocomplete="off" enterkeyhint="done" type="text" class="main-title-input" data-id="'+attr(m.id)+'" maxlength="60" value="'+escapeHtml(m.title)+'" aria-label="Objective">'+
       (streak ? streakRowHtml(m) : caps ? capsRowHtml(m) : places ? placesRowHtml(m) :
         '<div class="progress-row">'+
@@ -1220,6 +1265,7 @@
     showConflictWarning: showConflictWarning,
     showLoadError: showLoadError,
     showNewerVersion: showNewerVersion,
+    greetWalker: greetWalker,
     clearTyped: clearTyped,
     playCheck: playCheck,
     switchTab: switchTab,

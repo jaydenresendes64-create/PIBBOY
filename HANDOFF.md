@@ -375,6 +375,24 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
     the streak line says "Last night N/5, open until 4:00" and `currentStreak()` keeps the run meanwhile.
     The −1 also ignores a second tap within 700 ms; after a tap or −1, focus goes to the count
     (`[data-tally]`) so a screen reader hears the new number. Tested in `tests/perday.test.js`.
+  - **Pinned on top, the owner's order (owner's ask, 2026-12-11: "pin les main quests que je veux et
+    pouvoir les déplacer ... les glisser de haut en bas à ma guise"):** the order is the array's
+    (`state.quests.mains`), kept with the pinned ones first (`pinned: true`, the only value kept;
+    sanitizeImported puts them first, each part in its order, so the boot and everything else follow
+    it). state.js `pinMain(id)` (pinned: last among the pinned; unpinned: first among the others),
+    `moveMain(id, to)` (clamped to its part, `mainSpan(id)`; the same quests, never one lost). No
+    DATA_SCHEMA raise: an older version's `records()` copies the field and keeps the order. render.js
+    `mainQuestHtml`: the card carries `data-id` and `.pinned` (an amber bar on its left); its head has a
+    pin (`main-pin`, `aria-pressed`, the icon filled when pinned) and a grip (`.grip-btn
+    [data-reorder="main"]`) before the ×. `js/reorder.js`: pointer events on the grip (touch-action:none,
+    pointer capture), the card follows the finger by a transform, the others make room (`.making-room`,
+    0.15 s transform), a `tick` at each new place, the page scrolls within 72 px of the window's edge;
+    it takes a card's place once its edge passes that card's middle (`slot()`); the state changes only
+    when the finger lifts (`moveMain`), a cancelled touch changes nothing, a tap without moving says
+    "Hold the grip and drag it up or down". ArrowUp/ArrowDown on a grip move it one place. events.js
+    `showMovedMain()`: after a pin or a move, the card scrolled into view if needed, flashed (not with
+    Reduce Motion), the focus back on the control. Tested in `tests/mainorder.test.js`; checked in
+    Chromium with touch events (pin, finger drag, edge scroll, arrow keys, kept after reload).
   - **Taps wait their turn (2026-12-09):** a tap in QUESTS while a check plays used to be dropped;
     events.js now queues it (`tapQueue`, keyed by the button's data attributes) and runs it once the
     list is drawn again, on the button as drawn then (gone or greyed: nothing); the playing button or
@@ -426,7 +444,8 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   its lane), and asserts the boot with the weight is never more than 0.2% of his height above the
   gauge (actual: 0.00% for both). `--vb-span` (0.68 / 0.58 frame heights: 68px) is how far he goes;
   placeWalker shortens his steps with `--vb-swing` (legs and track scale together) only when the
-  free stretch is shorter (under ~390px wide; there the boots can be up to ~1px off). The CSS is
+  free stretch is shorter (under ~390px wide; there the boots can be up to ~1px off; that is the
+  walk in parts, levels 20 and up: the drawn walk of levels 1-19 slides there, see §6). The CSS is
   ~290 KB (39 KB gzipped), mostly the leg keyframes. **The 3D gauge:** `.xp-gauge` wraps `.xp-top`
   (a plane `perspective(240px) rotateX(65deg)` above the bar, ~10px deep, its far edge shorter so the
   ends slope like bevels, showing the fill too: `#hdr-xp-top`) and `.xp-bar-outer` (the front face,
@@ -579,9 +598,60 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   the strip) over his (163.5, measured on mascot.png); his own track (`vbTrack00`: level 5's × 100/117),
   level 5's drawings, parts switch and timing (`vbWalk05`, `vbParts05`, vbMoveDrawn…). The original's
   walk in parts is gone (the `Old` rig, vbTrackOld/vbBodyOld/vbLeg…Old, his knee boxes): the CSS went
-  from 291 to 234 KB. Only the outfits from level 10 still walk in parts (their sunglasses, bag or
-  jacket aren't in the drawings). Tested: as tall on the page as level 5, ground on his `--vb-feet`,
-  belt over his, the same distance on the page at every key.
+  from 291 to 234 KB. Only the outfits from level 10 still walked in parts (their sunglasses, bag or
+  jacket aren't in the drawings; level 10 has its own since 2026-12-10, below). Tested: as tall on
+  the page as level 5, ground on his `--vb-feet`, belt over his, the same distance on the page at
+  every key.
+  **Level 10 walks with drawings too (2026-12-10; the owner doesn't want to animate him themselves,
+  from level 1 to 10, and approved the whole plan: "Oui, fais tout"; what else was built is below,
+  what wasn't is in §7):** no new drawing and no Gemini:
+  `vaultboy-walk.py` puts lvl10.png's sunglasses on level 5's 23 drawings (`DRESSED = {'10': '05'}`)
+  before anything else is done to them, and writes `images/vaultboy/walk-lvl10.png` (same size,
+  places, steps and cut-out as walk-lvl05.png, which comes out byte for byte the same; the tool
+  asserts the measures match). `shades()` cuts the sunglasses from where lvl10.png differs from
+  lvl05.png (grey only, inside `SHADES['around']`, the lenses' shine filled, the rim dark).
+  `HEADS` holds each head's landmarks, measured by hand in the source cells (irises; for a head
+  turned three-quarters also the nose line, the face's far edge, the top of the ear): walk cells
+  5-8, turn cells 0-6. `dressed()`: a head from the front (turn cells 3-6) gets them as drawn, by a
+  similarity from lvl05.png's irises to its own; a head turned three-quarters (the walk and turn
+  cells 0-2: cell 2 still faces right, so it's done this way too) gets each part where it would be:
+  the near lens a little wider (`NEAR` 1.1), the bridge on his nose, the far lens squeezed between
+  the bridge and his face's edge (its inner corner hidden left of the nose line below the bridge;
+  until 2026-12-10 evening the mask was on the wrong side and cut the lens's lower half off, now
+  tested: the far lens at least 0.8 as tall as the near one on every three-quarter drawing), the near temple
+  (lvl10.png's, turned round) from the near lens back to his ear. The size is the mean of the eye
+  distance and the head's height (hair top to eyes) against lvl05.png's. The turn's last drawing
+  has them placed by lvl05.png's irises brought back into the drawing as the strip lays it (its
+  own eyes are up to 2.6 px of 420 higher): they sit exactly where the parts' are, so nothing jumps
+  when the parts take over (checked by overlaying it on parts-lvl10.png's head). The JSON says
+  `"10": {"of": "05"}`; `vaultboy-moves.py` (`DRESSED`) writes tier 10's rules like 05's (level 5's
+  `vbTrack05`, `vbStrip05`, `vbWalk05`, `vbParts05`, no copies) with its own strip; at rest he is
+  still `parts-lvl10.png`. Tested: the strip's size, it is precached, the tier-10 rules, no copied
+  keyframes, every drawing level 5's below his head and with the sunglasses on, the last drawing's
+  sunglasses over the parts' head unshifted, and the clean cut-out for both strips. Tiers 20, 30
+  and 50 still walk in parts.
+  **He comes out and says hello (2026-12-10, same plan):** no new drawing, only the owner's own
+  pictures. render.js keeps `#vaultboy-walk` hidden (`walkerHeld`) until main.js `onShow()` finds
+  nothing covering the app (`covered()`: the power-on screen, the tube lighting up, the RobCo boot,
+  or `ST.boot.pending()` while the boot waits for the saved data and the weather), then calls
+  `ST.render.greetWalker()`: his loop starts from its beginning where the owner sees it. An outfit
+  with a drawn turn (css `--vb-hello:1`: tiers 00, 05, 10) waves first: `data-hello` pauses every
+  loop on him (`animation-play-state:paused`) while the strip plays `vbHello` (1.03 s: the turn's
+  raised hand, then hand and fist in turn, then the thumbs-up the loop starts on; `HELLO` in
+  vaultboy-moves.py); `animationend` (or a timer 600 ms later) takes `data-hello` off. Never with
+  Reduce Motion; tiers 20+ just come out. Back in the app after 30 min or more away
+  (`GREET_AWAY_MS`), he says hello again. `afterBoot()` now uses the same `covered()`, so the
+  bobblehead banners no longer show in the moment between the tube and the RobCo screen.
+  **Level 2 without the pop (same day):** at levels 1-4 the face used to change from level 5's
+  drawing to the owner's own picture in one frame where the parts take over (1.855 s, 6.915 s).
+  Tier 00 now has its own strip, `images/vaultboy/walk-lvl00.png` (`REST` and `rest_strip()` in
+  vaultboy-moves.py): level 5's drawings, except the turn's last one (the thumbs-up), which is
+  `images/mascot.png` itself, laid where `borrow_box()` puts the cell, so it falls exactly on the
+  parts. The change now happens in the turn (fist, then thumbs-up), and the hand-over is the same
+  picture on both sides. Tested: the strip is level 5's up to that drawing (palette rounding ≤ 6),
+  the last drawing's outline on mascot.png's within 0.75 px, the clean cut-out, and the hello's
+  rules, frames and timing. Checked in Chromium (power-on on and off, levels 2/5/10/20, Reduce
+  Motion): hidden under the screens, the wave, then the loop; no errors.
   Markup: `#vaultboy-walk > .vb-track > .vb-move > .vb-body > .vb-breathe > .vb` parts, right after
   `.xp-gauge`; boots on the gauge's top (`margin-top: -14px - --vb-lane - --vb-feet` of the 100px
   frame, `--vb-feet` = the front sole, 411/420; 84px under 360px). render.js: `walkerTier(level)`
@@ -687,8 +757,13 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   - Settings → About: the error log (`js/errors.js`, kept on the phone) and the version (`sw.js`
     answers `{type:'VERSION'}`; `ST.appVersion()`), with "a newer one is ready" while one waits.
   - Tests: `fuzz` (damaged backups), `actions` (random play: XP and levels add up), CI also on
-    Montréal's clock. Measured and left as is: the Vault Boy's walk in parts from level 10 (Chromium
-    recomputes styles each frame while he walks; see the optimization log).
+    Montréal's clock. Measured and left as is: the Vault Boy's walk in parts from level 20 (Chromium
+    recomputes styles each frame while he walks; see the optimization log). Level 10 walks with
+    drawings since 2026-12-10, so it no longer does. Measured 2026-12-10 (the first 4 s after a cold
+    open with the level saved, tools/perf-check.js settings: 390×844, processor slowed 4 times, 3
+    opens): level 10 busy about 1240 → 390 ms, style about 660 → 60 ms, now like level 5 (360 / 56);
+    level 20 about 1140 / 610. Sitting still with the header on show (11 s after the opening),
+    every level is 1-3 ms of work a second, before and after: the gain is in the opening.
 
 ## 4. Important design decisions
 
@@ -726,10 +801,13 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
      "cleanly cut out").
    - The hand on his hip shows; the thumbs-up fist sits well (2026-09-28). Sharp on the phone.
    - His outfit follows the level (00/05/10/20/30/50, never past 50), and levels 1-4 walk with
-     drawings too.
+     drawings too; level 10 too, with his sunglasses on every drawing (2026-12-10: the owner never
+     wants to animate him themselves; we make what's needed with our tools).
    - He really walks on the 3D gauge: boots planted, no sliding, arms and legs in turn (2026-10-11);
      drawn poses rather than CSS tricks ("les poses dessinées c mieux"), in-betweens made by us.
    - He walks toward the hand on his hip, not the thumbs-up side (2026-10-11).
+   - He comes out only once the power-on and RobCo screens are gone, and waves hello (levels 1-19,
+     never with Reduce Motion); at level 2 his face never changes in one frame (2026-12-10).
    - Hips and knees smooth, never square (2026-10-11).
    - Fluid and cartoon-like, like Fallout's Vault Boy (2026-09-30); precise, even moves (2026-10-11:
      "il marche comme un infirme" was a bug).
@@ -785,6 +863,11 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   with WEBGL_lose_context, 2026-10-22).
 - Custom sounds and 3D tilt choice are per device/origin; on iPhone the Home Screen app and Safari
   have separate storage.
+- The Vault Boy's drawn walk (levels 1-19) slides on narrow screens: placeWalker's `--vb-swing`
+  shortens only his track there, the drawn steps stay as long, so his boots slide back
+  (1 − swing) × his stride each walk. Measured 2026-12-10 (Chromium, level 10): about 5 px at
+  365 px wide, 10 px at 340-360, 30 px at 320; none from 375 up. Level 2 (wider frame) has swing
+  0.917 at 375 (about 5 px). Before 2026-12-10, level 10 walked in parts there (boots within ~1 px).
 
 ## 7. Pending / waiting on the owner
 
@@ -813,12 +896,20 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
   the "x4plus-anime" model changed the face, waifu2x failed on CPU), the background was cut out and
   the fist drawn at ×4, then everything brought down to **288×408** (2×; the box is 54×76 CSS px,
   162×228 device px on an iPhone). `images/mascot-parts.png` is 2304×408, ~82 KB. Mascot
-  reactions to rewards were declined; on 2026-09-28 the owner asked for Fallout 4 Pip-Boy-style
-  animation, so he's now a rig of moving parts (see §3). Removing him would touch: `index.html`
-  (`#mascot`), `js/mascot.js`, `images/mascot*.png`, `tools/mascot-parts.py`, `tests/mascot.test.js`,
-  the `.mascot*` / `.mp*` rules and keyframes in `css/terminal.css`,
+  reactions to rewards were declined (on 2026-12-10 the owner changed their mind for a small one:
+  "Oui, un petit rebond", part of the plan they approved for the Vault Boy; not built, see the
+  Vault Boy plan above); on 2026-09-28 the
+  owner asked for Fallout 4 Pip-Boy-style animation, so he's now a rig of moving parts (see §3).
+  Removing him would touch: `index.html` (`#mascot`), `js/mascot.js`, `images/mascot*.png`,
+  `tools/mascot-parts.py`, `tests/mascot.test.js`, the `.mascot*` / `.mp*` rules and keyframes in
+  `css/terminal.css`,
   `js/tilt.js` (its `mascot` layer), `js/events.js` (`ST.mascot.onTab`), `js/main.js`
   (`ST.mascot.init`), `sw.js` `APP_SHELL`, README/HANDOFF.
+- **The Vault Boy plan of 2026-12-10 ("Oui, fais tout", "Oui, un petit rebond"):** built: level
+  10's walk in drawings, his coming out after the screens with a hello, level 2 without the pop
+  (§3). Done with the owner's own pictures only, nothing new drawn. Not built yet: the weight in
+  the turn, the surprise gestures, the small bounce when a quest is ticked and the hop after a
+  main quest.
 - Deferred: "PIBBOY 2.0" roadmap (reward engine, custom skills with XP, weekly/auto quests,
   achievements, dashboard). Owner chose to polish V1 first.
 

@@ -65,12 +65,16 @@
     checkPlaying = true;
     playingKey = tapKey(btn);
     R.playCheck(btn, function(){
-      checkPlaying = false;
-      playingKey = '';
-      renderStatus();
-      renderQuests();
-      if (then) then();
-      runQueued();
+      // A main quest being dragged keeps its list until the finger lifts
+      // (js/reorder.js whenIdle); taps keep waiting meanwhile.
+      (ST.reorder ? ST.reorder.whenIdle : function(f){ f(); })(function(){
+        checkPlaying = false;
+        playingKey = '';
+        renderStatus();
+        renderQuests();
+        if (then) then();
+        runQueued();
+      });
     });
   }
   // A daily quest ticked, from its ○ in QUESTS or VITALS' NEXT line: its
@@ -175,6 +179,17 @@
   function walletChanged(){
     syncCaps();
     renderQuests();
+  }
+  // A main quest that moved (pinned, unpinned, dragged or moved with the
+  // arrow keys, js/reorder.js): its card scrolled into view if it left it,
+  // flashed, and the focus back on the control that moved it.
+  function showMovedMain(id, control){
+    var card = document.querySelector('.main-quest-card[data-id="'+id+'"]');
+    if (!card) return;
+    if (card.scrollIntoView) card.scrollIntoView({block:'nearest', behavior:ST.stayStill() ? 'auto' : 'smooth'});
+    if (!ST.stayStill()) card.classList.add('row-flash');
+    var again = card.querySelector(control);
+    if (again) again.focus({preventScroll:true});
   }
   function findMain(id){
     return app.state.quests.mains.filter(function(x){ return x.id===id; })[0] || null;
@@ -900,6 +915,13 @@
       renderQuests();
       ST.storage.saveNow();
     },
+    // Pinned on top of the list, or unpinned (ST.pinMain): the card goes to
+    // its new place, shown and flashed there.
+    'main-pin': function(btn, id){
+      if (ST.pinMain(id)===null) return;
+      renderQuests(); scheduleSave();
+      showMovedMain(id, '.pin-btn');
+    },
     'main-remove': function(btn, id){
       app.confirmRemoveMain = id;
       renderQuests();
@@ -1079,6 +1101,11 @@
     ST.storage.onChange(checkBobbleheads);
     if (ST.errors) ST.errors.onChange = renderErrors;
     document.body.addEventListener('click', onClick);
+    // A main quest dragged by its grip, or moved with the arrow keys.
+    if (ST.reorder) ST.reorder.init(function(id){
+      renderQuests(); scheduleSave();
+      showMovedMain(id, '.grip-btn');
+    });
 
     // A main quest's objective and a holding's rate go into the state as
     // they're typed, so closing the app mid-edit keeps them; leaving the box

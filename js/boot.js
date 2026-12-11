@@ -86,23 +86,27 @@
 
   // ---------- on the screen ----------
   var box = null, timer = null, done = false;
+  var waiting = false;              // it will show: waiting for the saved data or the weather
   // Called by js/sfx.js once the tube has lit up after "TAP TO POWER ON".
   function afterPowerOn(){
-    if (box || ST.stayStill() || shownToday()) return;
+    if (box || waiting || ST.stayStill() || shownToday()) return;
     var waited = 0;
+    waiting = true;
     (function whenLoaded(){
       if (!ST.app.state){
         waited += 100;
         if (waited < WAIT_STATE_MS) setTimeout(whenLoaded, 100);
+        else waiting = false;
         return;
       }
       markShown();
       var weather = ST.weather ? ST.weather.get() : Promise.resolve(null);
       var late = new Promise(function(resolve){ setTimeout(function(){ resolve(ST.weather ? ST.weather.current() : null); }, WAIT_WEATHER_MS); });
-      Promise.race([weather, late]).then(function(w){ play(lines(ST.app.state, w)); });
+      Promise.race([weather, late]).then(function(w){ play(lines(ST.app.state, w)); }, function(){ waiting = false; });
     })();
   }
   function play(text){
+    waiting = false;
     box = document.createElement('div');
     box.className = 'robco';
     box.setAttribute('role', 'button');
@@ -158,5 +162,5 @@
     setTimeout(function(){ leaving.remove(); }, FADE_MS);
   }
 
-  ST.boot = { lines: lines, afterPowerOn: afterPowerOn };
+  ST.boot = { lines: lines, afterPowerOn: afterPowerOn, pending: function(){ return waiting; } };
 })(window.StatusTerminal);
