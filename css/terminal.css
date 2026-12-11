@@ -1008,6 +1008,28 @@ input[type=range]::-moz-range-thumb{
 .main-quest-head > :first-child{ flex:1 1 auto; min-width:0; }
 .main-quest-head .badge{ align-self:center; margin-left:0; text-transform:uppercase; letter-spacing:0.08em; }
 .main-quest-head .remove-btn{ flex:0 0 auto; margin:-2px -4px 0 0; }
+/* Pin on top and the grip that drags a main quest up or down (js/reorder.js). The
+   grip keeps the finger to itself (touch-action:none): the page doesn't scroll under it. */
+.pin-btn, .grip-btn{
+  flex:0 0 auto; width:28px; height:26px; margin-top:-2px;
+  display:inline-flex; align-items:center; justify-content:center; color:var(--text-dim);
+}
+.pin-btn svg, .grip-btn svg{ width:16px; height:16px; display:block; }
+.pin-btn .pin-fill{ fill:none; }
+.pin-btn[aria-pressed="true"]{ color:var(--amber); }
+.pin-btn[aria-pressed="true"] .pin-fill{ fill:currentColor; }
+.grip-btn{
+  touch-action:none; cursor:grab;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+}
+.main-quest-card.pinned{ box-shadow:inset 3px 0 0 var(--amber-dim); }
+.main-quest-card.making-room{ transition:transform 0.15s ease-out; }
+.main-quest-card.dragging{
+  position:relative; z-index:5; border-color:var(--amber);
+  box-shadow:0 0 0 1px var(--amber), 0 10px 24px rgba(0,0,0,0.7);
+}
+.main-quest-card.dragging .grip-btn{ color:var(--amber); cursor:grabbing; }
+body.reordering{ -webkit-user-select:none; user-select:none; cursor:grabbing; }
 .main-quest-card.completed{ border-color:var(--amber-dim); }
 .card-confirm{
   display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px;
@@ -1167,10 +1189,12 @@ input[type=range]::-moz-range-thumb{
    neighbours' (checked at 375px wide): 40px or more where the spacing
    allows. Inputs can't have one. */
 .step-btn, .remove-btn, .move-btn, .complete-btn, .tab-btn, .assign-btn, .add-row button, .add-name, .sell-btn,
-.card-confirm button{ position:relative; }
+.card-confirm button, .pin-btn, .grip-btn{ position:relative; }
 .step-btn::before, .remove-btn::before, .move-btn::before, .complete-btn::before, .tab-btn::before, .assign-btn::before,
-.add-row button::before, .add-name::before, .sell-btn::before, .card-confirm button::before{ content:''; position:absolute; }
+.add-row button::before, .add-name::before, .sell-btn::before, .card-confirm button::before,
+.pin-btn::before, .grip-btn::before{ content:''; position:absolute; }
 .remove-btn::before{ inset:-7px; }                             /* 26 -> 40 */
+.pin-btn::before, .grip-btn::before{ inset:-7px -4px; }        /* 28 -> 36 x 40: 8px apart, as the head's gap */
 .move-btn::before{ inset:-7px -4px; }                          /* 26 -> 34 x 40: 8px from the remove button */
 .complete-btn::before{ inset:-5px; }                           /* 30 -> 40 */
 .bonus-item .complete-btn::before{ inset:-5px -8px; }          /* 24 -> 40 x 34: bonus rows are 34px apart */

@@ -375,6 +375,24 @@ needs a `migrate()` step + `sanitizeImported()` coverage + a test.
     the streak line says "Last night N/5, open until 4:00" and `currentStreak()` keeps the run meanwhile.
     The −1 also ignores a second tap within 700 ms; after a tap or −1, focus goes to the count
     (`[data-tally]`) so a screen reader hears the new number. Tested in `tests/perday.test.js`.
+  - **Pinned on top, the owner's order (owner's ask, 2026-12-11: "pin les main quests que je veux et
+    pouvoir les déplacer ... les glisser de haut en bas à ma guise"):** the order is the array's
+    (`state.quests.mains`), kept with the pinned ones first (`pinned: true`, the only value kept;
+    sanitizeImported puts them first, each part in its order, so the boot and everything else follow
+    it). state.js `pinMain(id)` (pinned: last among the pinned; unpinned: first among the others),
+    `moveMain(id, to)` (clamped to its part, `mainSpan(id)`; the same quests, never one lost). No
+    DATA_SCHEMA raise: an older version's `records()` copies the field and keeps the order. render.js
+    `mainQuestHtml`: the card carries `data-id` and `.pinned` (an amber bar on its left); its head has a
+    pin (`main-pin`, `aria-pressed`, the icon filled when pinned) and a grip (`.grip-btn
+    [data-reorder="main"]`) before the ×. `js/reorder.js`: pointer events on the grip (touch-action:none,
+    pointer capture), the card follows the finger by a transform, the others make room (`.making-room`,
+    0.15 s transform), a `tick` at each new place, the page scrolls within 72 px of the window's edge;
+    it takes a card's place once its edge passes that card's middle (`slot()`); the state changes only
+    when the finger lifts (`moveMain`), a cancelled touch changes nothing, a tap without moving says
+    "Hold the grip and drag it up or down". ArrowUp/ArrowDown on a grip move it one place. events.js
+    `showMovedMain()`: after a pin or a move, the card scrolled into view if needed, flashed (not with
+    Reduce Motion), the focus back on the control. Tested in `tests/mainorder.test.js`; checked in
+    Chromium with touch events (pin, finger drag, edge scroll, arrow keys, kept after reload).
   - **Taps wait their turn (2026-12-09):** a tap in QUESTS while a check plays used to be dropped;
     events.js now queues it (`tapQueue`, keyed by the button's data attributes) and runs it once the
     list is drawn again, on the button as drawn then (gone or greyed: nothing); the playing button or

@@ -124,6 +124,8 @@
  *   perDay?: number(2-PER_DAY_MAX),                // done several times a day: the day's check-in is
  *   tally?: { date:'YYYY-M-D', n: number(1-perDay-1) }   // its perDay-th tap; tally: the taps so far
  *                                                  // today (streakTap). Without perDay: once a day
+ *   pinned?: true,                                 // pinned on top of QUESTS (pinMain); the list's order is
+ *                                                  // the owner's (moveMain), the pinned ones always first
  * }
  * SkillGain { skill: one of SKILL_KEYS, amount: number }
  *
@@ -597,6 +599,51 @@
       if (m.progress>=100) reached.push(m);
     });
     return reached;
+  }
+
+  // ---------- the main quests' order ----------
+  // The list's order is the owner's (QUESTS: dragged by its grip, js/reorder.js),
+  // and the pinned ones (`pinned: true`) always come first: the array is kept
+  // that way, so everything that lists them (QUESTS, the boot) follows it.
+  // Returns the list with the pinned ones first, each part in its own order.
+  function pinnedFirst(mains){
+    return mains.filter(function(m){ return m.pinned===true; })
+      .concat(mains.filter(function(m){ return m.pinned!==true; }));
+  }
+  // The places a main quest can be dragged to: its part of the list (the
+  // pinned ones or the others), as [first, last] indexes; null if no such id.
+  function mainSpan(id){
+    var mains = app.state.quests.mains, at = -1, pins = 0;
+    mains.forEach(function(m, i){ if (m.id===id) at = i; if (m.pinned===true) pins++; });
+    if (at===-1) return null;
+    return mains[at].pinned===true ? [0, pins-1] : [pins, mains.length-1];
+  }
+  // Pins a main quest (it goes last among the pinned ones) or unpins it (it
+  // goes first among the others, just under them). Returns whether it is now
+  // pinned, or null when there's no such quest.
+  function pinMain(id){
+    var mains = app.state.quests.mains, m = null;
+    mains.forEach(function(x){ if (x.id===id) m = x; });
+    if (!m) return null;
+    var rest = mains.filter(function(x){ return x!==m; });
+    var pinned = rest.filter(function(x){ return x.pinned===true; }), others = rest.filter(function(x){ return x.pinned!==true; });
+    if (m.pinned===true) delete m.pinned; else m.pinned = true;
+    app.state.quests.mains = pinned.concat([m], others);
+    return m.pinned===true;
+  }
+  // Moves a main quest to index `to`, kept inside its part of the list
+  // (mainSpan). Returns true when it moved. Nothing is ever lost: the same
+  // quests, in a new order.
+  function moveMain(id, to){
+    var span = mainSpan(id);
+    if (!span) return false;
+    var mains = app.state.quests.mains, from = -1;
+    mains.forEach(function(m, i){ if (m.id===id) from = i; });
+    to = clamp(Math.round(num(to, from)), span[0], span[1]);
+    if (to===from) return false;
+    var m = mains.splice(from, 1)[0];
+    mains.splice(to, 0, m);
+    return true;
   }
   // `log` only keeps the latest LOG_MAX entries. Saves made before
   // lifetimeLogEntries existed start from the entries they still have.
@@ -2134,7 +2181,9 @@
       m.completed = m.completed===true;
       m.skillGains = fixGains(m.skillGains);
       m.bonus = records(m.bonus, fixDoneQuest);
+      if (m.pinned===true) m.pinned = true; else delete m.pinned;
     });
+    s.quests.mains = pinnedFirst(s.quests.mains);
     s.quests.side = records(s.quests.side, function(q){
       fixDoneQuest(q);
       fixQuestName(q);
@@ -2600,6 +2649,10 @@
   ST.capsText = capsText;
   ST.capsProgress = capsProgress;
   ST.syncCapsQuests = syncCapsQuests;
+  ST.pinnedFirst = pinnedFirst;
+  ST.mainSpan = mainSpan;
+  ST.pinMain = pinMain;
+  ST.moveMain = moveMain;
   ST.placesCount = placesCount;
   ST.placesProgress = placesProgress;
   ST.questProgress = questProgress;

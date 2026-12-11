@@ -160,6 +160,13 @@ light, a faint amber volume) on a collector's stand with its plate and rivets; t
 are dim outlines. Tap one to see what it is and when it was found; the ones still hidden say
 how to find them. A save from before them finds the ones it already earned, all at once.
 
+**Your order, pinned ones on top (2026-12-11):** each main quest has a pin and a grip (three lines)
+next to its ×. Tap the pin to keep the quest on top of the list (tap it again to unpin it). Hold the
+grip and drag the quest up or down, where you want it: the others make room, and it lands where you lift
+your finger. Near the screen's top or bottom edge the page scrolls by itself. Pinned quests move among
+themselves, the others below them. With a keyboard, the up and down arrow keys on the grip move it one
+place. The order is saved, in backups too, and the RobCo boot lists your quests in it.
+
 Main quests track their progress four ways: a **percentage** slider, a **day streak** (one check-in a
 day, or several taps a day, see below; a missed day starts a new run, and the best one is kept), a **Caps goal**: the bar follows the wallet by itself (`1.50 / 5 CAPS`)
 up to the target, or **Places to reveal**: the bar follows the cities and regions on your MAP, anywhere
@@ -230,6 +237,7 @@ js/vitals.js        VITALS (check-in, urge decoder, chem-free streak, last 7 day
 js/trials.js        VITALS: TRIALS (weekly physical tests, records, timers, tap counter)
 vendor/maplibre/    MapLibre GL JS 6.11.2, the map library (licence: vendor/maplibre/LICENSE.txt)
 vendor/three/       Three.js r186, only the parts ITEMS uses (licence: vendor/three/LICENSE)
+js/reorder.js       QUESTS: dragging a main quest up or down by its grip (or the arrow keys)
 js/events.js        user actions
 js/main.js          startup
 sw.js               service worker: opens at once from the saved copy (cache first, one whole version at a

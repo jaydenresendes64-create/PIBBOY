@@ -641,14 +641,26 @@
     }).join('');
   }
 
+  // A pushpin (filled amber when pinned: css .pin-btn[aria-pressed="true"]) and
+  // the grip's three lines, drawn in the text's colour.
+  var PIN_ICON = '<svg class="pin-icon" viewBox="0 0 16 16" aria-hidden="true">'+
+    '<path d="M5.5 1.5h5M6.5 1.5v4.2L4 9h8L9.5 5.7V1.5M8 9v5.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path class="pin-fill" d="M6.5 1.5h3v4.2L12 9H4l2.5-3.3z"/></svg>';
+  var GRIP_ICON = '<svg class="grip-icon" viewBox="0 0 16 16" aria-hidden="true">'+
+    '<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   function mainQuestHtml(m){
     var bonus = m.bonus || [];
     var streak = m.progressType==='streak';
     var caps = m.progressType==='caps', places = m.progressType==='places';
-    var html = '<div class="main-quest-card'+(m.questName?' has-name':'')+(m.completed?' completed':'')+'">'+
+    var pinned = m.pinned===true;
+    var html = '<div class="main-quest-card'+(m.questName?' has-name':'')+(m.completed?' completed':'')+(pinned?' pinned':'')+'" data-id="'+attr(m.id)+'">'+
       '<div class="main-quest-head">'+
         questTitleHtml('main', m)+
         (m.completed ? '<span class="badge">Completed</span>' : '')+
+        // Pinned on top of the list (ST.pinMain); the grip drags it up or
+        // down, or moves it with the arrow keys (js/reorder.js).
+        '<button class="pin-btn" data-action="main-pin" data-id="'+attr(m.id)+'" aria-pressed="'+pinned+'" aria-label="'+(pinned?'Unpin':'Pin on top')+': '+about(m.questName, m.title)+'">'+PIN_ICON+'</button>'+
+        '<button class="grip-btn" data-reorder="main" data-id="'+attr(m.id)+'" aria-label="Move: '+about(m.questName, m.title)+'. Drag, or use the up and down arrow keys" title="Drag to move">'+GRIP_ICON+'</button>'+
         '<button class="remove-btn" data-action="main-remove" data-id="'+attr(m.id)+'" aria-label="Remove main quest: '+about(m.questName, m.title)+'">&times;</button>'+
       '</div>'+
       '<input autocomplete="off" enterkeyhint="done" type="text" class="main-title-input" data-id="'+attr(m.id)+'" maxlength="60" value="'+escapeHtml(m.title)+'" aria-label="Objective">'+
